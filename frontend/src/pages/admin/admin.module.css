@@ -1,0 +1,74 @@
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form h3 { font-size: 13px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  font-size: 15px; /* ≥15px — iOS не зумит поле при фокусе */
+}
+.field textarea { resize: vertical; line-height: 1.45; }
+.field input:focus,
+.field select:focus,
+.field textarea:focus { outline: none; border-color: var(--accent-ink); }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr; gap: 10px; }
+
+.preview { width: 100%; max-height: 180px; object-fit: cover; border: 1px solid var(--line-soft); }
+
+.checks { border: none; display: flex; flex-direction: column; gap: 10px; }
+.checks legend { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.checks label { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.checks input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+.formActions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.banner {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  word-break: break-word;
+}
+.banner button { font-size: 20px; line-height: 1; color: inherit; }
+.ok { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.error { background: color-mix(in srgb, var(--accent-ink) 12%, transparent); color: var(--accent-ink); }
+
+/* ---------- Список спектаклей ---------- */
+.showList, .perfList { list-style: none; display: flex; flex-direction: column; }
+
+.showItem, .perfList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.showInfo, .perfList li > div { display: flex; flex-direction: column; min-width: 0; }
+.hidden { opacity: 0.55; }
+.past { opacity: 0.5; }
+
+.showActions { display: flex; gap: 4px; flex: 0 0 auto; }
+
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+.iconBtn:active { background: var(--surface-2); }

@@ -1,29 +1,22 @@
+// Типы данных — повторяют ответы FastAPI (backend/app/routers/*.py)
+
 export type PerformanceStatus = "on_sale" | "sold_out" | "cancelled";
 
 export interface Performance {
   id: number;
   show_id: number;
-  starts_at: string;          // ISO
+  starts_at: string; // ISO-строка, например "2026-12-04T19:30:00+03:00"
   ends_at?: string | null;
-  scene: "main" | "small";    // main = основная, small = малая сцена
-  ticket_url: string;
-  min_price: number;
-  max_price: number;
+  scene: string; // "main" | "small" (или произвольный текст из админки)
+  ticket_url: string; // ссылка на билетную систему для этого сеанса
+  min_price: number | null;
+  max_price: number | null;
   status: PerformanceStatus;
-  seats?: SeatRow[];          // схема зала (опционально)
 }
 
-export interface SeatRow {
-  row: string;                // "1", "2", ...
-  category: "parter" | "amphitheater" | "balcony";
-  price: number;
-  seats: Seat[];
-}
-
-export interface Seat {
-  number: number;
-  status: "free" | "occupied" | "selected";
-  is_vip?: boolean;
+export interface CastMember {
+  role: string;
+  actor: string;
 }
 
 export interface Show {
@@ -41,17 +34,23 @@ export interface Show {
   is_hit: boolean;
   is_world_premiere: boolean;
   is_family: boolean;
-  director: string;
   author: string;
-  cast: { role: string; actor: string }[];
+  director: string;
+  cast: CastMember[];
   is_active: boolean;
   sort_order: number;
+  rating_yandex?: number | null;
+  // есть только в GET /api/shows (список)
   next_date?: string | null;
   price_from?: number | null;
+  // есть в GET /api/shows/{id} и в админском списке
   performances?: Performance[];
-  rating_yandex?: number;     // рейтинг Яндекс Афиши
 }
 
+/** Спектакль вместе с сеансами (ответ GET /api/shows/{id}) */
+export type ShowWithPerformances = Show & { performances: Performance[] };
+
+/** Ответ POST /api/auth/telegram */
 export interface Me {
   telegram_id: number;
   first_name: string;
@@ -59,9 +58,16 @@ export interface Me {
   is_admin: boolean;
 }
 
-export interface OrderSummary {
-  show_title: string;
-  performance_date: string;
-  seats: { row: string; number: number; price: number }[];
-  total: number;
+/** Тело запроса на создание/изменение спектакля (схема ShowIn) */
+export type ShowInput = Omit<Show, "id" | "next_date" | "price_from" | "performances">;
+
+/** Тело запроса на создание сеанса (схема PerformanceIn) */
+export interface PerformanceInput {
+  starts_at: string;
+  ends_at?: string | null;
+  scene: string;
+  ticket_url: string;
+  min_price: number;
+  max_price: number;
+  status: PerformanceStatus;
 }

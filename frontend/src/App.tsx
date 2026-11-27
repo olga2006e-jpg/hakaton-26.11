@@ -1,48 +1,40 @@
-import { useEffect } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { ready, startParam } from "./telegram";
-import Navigation from "./components/Navigation";
-import HomePage from "./pages/HomePage";
+import { Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout/Layout";
+import AboutPage from "./pages/AboutPage";
+import AdminPage from "./pages/admin/AdminPage";
+import AfishaPage from "./pages/AfishaPage";
+import BookingPage from "./pages/BookingPage";
+import NewsPage from "./pages/NewsPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import PaymentPage from "./pages/PaymentPage";
 import ShowPage from "./pages/ShowPage";
-import PerformancePage from "./pages/PerformancePage";
-import CheckoutPage from "./pages/CheckoutPage";
-import AdminPage from "./pages/AdminPage";
+import TicketsPage from "./pages/TicketsPage";
 
-// Заглушки для дополнительных страниц
-function PlaceholderPage({ title, icon }: { title: string; icon: string }) {
-  return (
-    <div className="page text-center" style={{ paddingTop: 60 }}>
-      <div style={{ fontSize: 48, marginBottom: 12 }}>{icon}</div>
-      <h2 style={{ fontSize: 22, textTransform: "uppercase" }}>{title}</h2>
-      <p className="text-muted mt-16">Раздел в разработке</p>
-    </div>
-  );
-}
-
+/*
+ * Карта экранов:
+ *   /              Афиша (главная)
+ *   /show/:id      Спектакль           ← deep link ?startapp=show_ID
+ *   /booking/:id   Выбор билетов       ?perf=ID
+ *   /payment/:id   Оплата → openLink   ?perf=ID&cat=parter&qty=2
+ *   /about         О театре, контакты, как добраться
+ *   /news          Новости
+ *   /tickets       Мои билеты
+ *   /admin         Админка             ← ?startapp=admin
+ */
 export default function App() {
-  const nav = useNavigate();
-
-  useEffect(() => {
-    ready();
-    const sp = startParam();
-    if (sp === "admin") nav("/admin");
-    else if (sp.startsWith("show_")) nav(`/show/${sp.slice(5)}`);
-  }, [nav]);
-
   return (
-    <div className="app-layout">
-      <Navigation />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/show/:id" element={<ShowPage />} />
-        <Route path="/performance/:perfId" element={<PerformancePage />} />
-        <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route path="/favorites" element={<PlaceholderPage title="Избранное" icon="❤️" />} />
-        <Route path="/orders" element={<PlaceholderPage title="Мои билеты" icon="🎟" />} />
-        <Route path="/profile" element={<PlaceholderPage title="Профиль" icon="👤" />} />
-        <Route path="*" element={<Navigate to="/" />} />
-      </Routes>
-    </div>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<AfishaPage />} />
+        <Route path="show/:id" element={<ShowPage />} />
+        <Route path="booking/:id" element={<BookingPage />} />
+        <Route path="payment/:id" element={<PaymentPage />} />
+        <Route path="about" element={<AboutPage />} />
+        <Route path="news" element={<NewsPage />} />
+        <Route path="tickets" element={<TicketsPage />} />
+        <Route path="admin" element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }

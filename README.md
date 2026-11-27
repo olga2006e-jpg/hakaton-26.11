@@ -19,6 +19,8 @@ cd frontend
 npm install
 cp .env.example .env
 npm run dev                                        # http://localhost:5173
+# без backend: в frontend/.env поставить VITE_USE_MOCKS=true
+# подробности (дизайн, бот, деплой): frontend/README.md
 
 ## Ссылки
 - Витрина:  https://t.me/BOT_USERNAME/app

@@ -1,0 +1,118 @@
+/* ---------- Кнопки: прямоугольные, бордовые, заглавные — как «БИЛЕТЫ» на сайте ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 20px;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
+  user-select: none;
+}
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.primary { background: var(--accent); color: var(--on-accent); }
+.primary:active:not(:disabled) { background: var(--accent-pressed); }
+
+.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.ghost { background: transparent; color: var(--accent-ink); padding: 0 8px; }
+
+.sm { min-height: 36px; padding: 0 12px; font-size: 10px; }
+.block { width: 100%; }
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Скелетон ---------- */
+.skeleton {
+  display: block;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--skeleton) 25%, var(--skeleton-shine) 50%, var(--skeleton) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+/* ---------- Сообщения (ошибка / пусто) ---------- */
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 16px;
+}
+.messageIcon { color: var(--accent-ink); margin-bottom: 14px; }
+.messageTitle { font-family: var(--font-display); font-size: 14px; font-weight: 600; text-transform: uppercase; }
+.messageText { color: var(--muted); margin-top: 6px; max-width: 320px; }
+.messageAction { margin-top: 18px; }
+
+/* ---------- Заголовок страницы ---------- */
+.pageHeader { padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.pageHeaderRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pageTitle { font-size: 22px; }
+.pageSubtitle { color: var(--muted); margin-top: 4px; }
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -4px 0 10px -4px;
+  padding: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- Чипсы (фильтры, даты) ---------- */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(var(--page-x) * -1);
+  padding: 2px var(--page-x);
+  scroll-snap-type: x proximity;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+.chipActive { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip:disabled { opacity: 0.4; text-decoration: line-through; }
+
+/* ---------- Бейджи ---------- */
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  line-height: 1.2;
+}
+.badge_accent { background: var(--accent); color: var(--on-accent); }
+.badge_dark { background: var(--text); color: var(--bg); }
+.badge_outline { border: 1px solid var(--accent-ink); color: var(--accent-ink); }

@@ -1,66 +1,76 @@
-import { initDataRaw } from "../telegram";
-import type { Show, OrderSummary } from "./types";
+import { config } from "../config";
+import { getInitData } from "../telegram/webapp";
+import { mockApi } from "./mocks";
+import type { Me, Performance, PerformanceInput, Show, ShowInput, ShowWithPerformances } from "./types";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
-const DEV_ID = import.meta.env.VITE_DEV_TELEGRAM_ID ?? "";
-
-async function req<T = any>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    "X-Telegram-Init-Data": initDataRaw(),
-  };
-  if (!initDataRaw() && DEV_ID) headers["X-Dev-Telegram-Id"] = String(DEV_ID);
-
-  const res = await fetch(API + path, { ...options, headers });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.detail ?? `Ошибка ${res.status}`);
+/** Ошибка API с HTTP-статусом (0 = нет сети) */
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
   }
-  return res.json();
 }
 
-// Публичные
-export const getShows = (month?: string) =>
-  req<Show[]>(`/api/shows${month ? `?month=${month}` : ""}`);
+// Generic-функция: <T> — тип, который вернёт запрос (подставляется при вызове)
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  if (init.body) headers.set("Content-Type", "application/json");
 
-export const getShow = (id: number | string) => req<Show>(`/api/shows/${id}`);
-export const getPerformance = (id: number | string) =>
-  req<Show & { performance: import("./types").Performance }>(`/api/performances/${id}`);
+  // По контракту: в КАЖДОМ запросе отправляем initData. Backend проверит подпись.
+  const initData = getInitData();
+  headers.set("X-Telegram-Init-Data", initData);
+  // Вход без Telegram (только при DEV_MODE=true на backend)
+  if (!initData && config.devTelegramId) headers.set("X-Dev-Telegram-Id", config.devTelegramId);
 
-export const authTelegram = () =>
-  req("/api/auth/telegram", {
-    method: "POST",
-    body: JSON.stringify({ init_data: initDataRaw(), dev_telegram_id: Number(DEV_ID) || 0 }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(config.apiUrl + path, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.");
+  }
 
-export const selectSeats = (performanceId: number, seats: { row: string; number: number }[]) =>
-  req<{ ok: boolean; summary: OrderSummary }>(`/api/performances/${performanceId}/select-seats`, {
-    method: "POST",
-    body: JSON.stringify({ seats }),
-  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = body?.detail;
+    const message = typeof detail === "string" ? detail : `Ошибка сервера (${res.status})`;
+    throw new ApiError(res.status, message);
+  }
+  return res.json() as Promise<T>;
+}
 
-export const createOrder = (data: {
-  performance_id: number;
-  seats: { row: string; number: number }[];
-  name: string;
-  phone: string;
-  email: string;
-  payment_method: "card" | "sbp";
-}) =>
-  req<{ order_id: string; qr_url?: string }>(`/api/orders`, {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
+const json = (data: unknown) => JSON.stringify(data);
 
-// Админские
-export const adminGetShows = () => req<Show[]>("/api/admin/shows");
-export const adminCreateShow = (data: unknown) =>
-  req("/api/admin/shows", { method: "POST", body: JSON.stringify(data) });
-export const adminUpdateShow = (id: number, data: unknown) =>
-  req(`/api/admin/shows/${id}`, { method: "PATCH", body: JSON.stringify(data) });
-export const adminDeleteShow = (id: number) =>
-  req(`/api/admin/shows/${id}`, { method: "DELETE" });
-export const adminAddPerformance = (showId: number, data: unknown) =>
-  req(`/api/admin/shows/${showId}/performances`, { method: "POST", body: JSON.stringify(data) });
-export const adminDeletePerformance = (id: number) =>
-  req(`/api/admin/performances/${id}`, { method: "DELETE" });
+/** Все методы API в одном объекте. Тот же интерфейс реализуют моки. */
+export interface Api {
+  getShows(): Promise<Show[]>;
+  getShow(id: number): Promise<ShowWithPerformances>;
+  authTelegram(): Promise<Me>;
+  admin: {
+    getShows(): Promise<ShowWithPerformances[]>;
+    createShow(data: ShowInput): Promise<Show>;
+    updateShow(id: number, data: ShowInput): Promise<Show>;
+    addPerformance(showId: number, data: PerformanceInput): Promise<Performance>;
+    deletePerformance(id: number): Promise<{ ok: boolean }>;
+  };
+}
+
+const httpApi: Api = {
+  getShows: () => request<Show[]>("/api/shows"),
+  getShow: (id) => request<ShowWithPerformances>(`/api/shows/${id}`),
+  authTelegram: () =>
+    request<Me>("/api/auth/telegram", {
+      method: "POST",
+      body: json({ init_data: getInitData(), dev_telegram_id: Number(config.devTelegramId) || 0 }),
+    }),
+  admin: {
+    getShows: () => request<ShowWithPerformances[]>("/api/admin/shows"),
+    createShow: (data) => request<Show>("/api/admin/shows", { method: "POST", body: json(data) }),
+    updateShow: (id, data) => request<Show>(`/api/admin/shows/${id}`, { method: "PATCH", body: json(data) }),
+    addPerformance: (showId, data) =>
+      request<Performance>(`/api/admin/shows/${showId}/performances`, { method: "POST", body: json(data) }),
+    deletePerformance: (id) => request<{ ok: boolean }>(`/api/admin/performances/${id}`, { method: "DELETE" }),
+  },
+};
+
+// VITE_USE_MOCKS=true → работаем без backend на демо-данных
+export const api: Api = config.useMocks ? mockApi : httpApi;
