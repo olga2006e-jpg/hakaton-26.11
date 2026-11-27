@@ -1,9 +1,10 @@
 import { initDataRaw } from "../telegram";
+import type { Show, OrderSummary } from "./types";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const DEV_ID = import.meta.env.VITE_DEV_TELEGRAM_ID ?? "";
 
-async function req(path: string, options: RequestInit = {}) {
+async function req<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "X-Telegram-Init-Data": initDataRaw(),
@@ -18,15 +19,41 @@ async function req(path: string, options: RequestInit = {}) {
   return res.json();
 }
 
-export const getShows = () => req("/api/shows");
-export const getShow = (id: number | string) => req(`/api/shows/${id}`);
+// Публичные
+export const getShows = (month?: string) =>
+  req<Show[]>(`/api/shows${month ? `?month=${month}` : ""}`);
+
+export const getShow = (id: number | string) => req<Show>(`/api/shows/${id}`);
+export const getPerformance = (id: number | string) =>
+  req<Show & { performance: import("./types").Performance }>(`/api/performances/${id}`);
+
 export const authTelegram = () =>
   req("/api/auth/telegram", {
     method: "POST",
     body: JSON.stringify({ init_data: initDataRaw(), dev_telegram_id: Number(DEV_ID) || 0 }),
   });
 
-export const adminGetShows = () => req("/api/admin/shows");
+export const selectSeats = (performanceId: number, seats: { row: string; number: number }[]) =>
+  req<{ ok: boolean; summary: OrderSummary }>(`/api/performances/${performanceId}/select-seats`, {
+    method: "POST",
+    body: JSON.stringify({ seats }),
+  });
+
+export const createOrder = (data: {
+  performance_id: number;
+  seats: { row: string; number: number }[];
+  name: string;
+  phone: string;
+  email: string;
+  payment_method: "card" | "sbp";
+}) =>
+  req<{ order_id: string; qr_url?: string }>(`/api/orders`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+// Админские
+export const adminGetShows = () => req<Show[]>("/api/admin/shows");
 export const adminCreateShow = (data: unknown) =>
   req("/api/admin/shows", { method: "POST", body: JSON.stringify(data) });
 export const adminUpdateShow = (id: number, data: unknown) =>

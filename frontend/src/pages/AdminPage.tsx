@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "../api/client";
 import type { Me, Show } from "../api/types";
-import { fmtDate } from "../components/ShowCard";
+import { fmtDateFull } from "../components/ShowCard";
 
 const EMPTY = {
   title: "", short_description: "", description: "", poster_url: "",
@@ -80,7 +80,7 @@ export default function AdminPage() {
           <h2>Сеансы</h2>
           {(editing.performances ?? []).map((p) => (
             <div key={p.id} className="row perf">
-              <span>{fmtDate(p.starts_at)} · {p.scene} · от {p.min_price ?? "—"} ₽</span>
+              <span>{fmtDateFull(p.starts_at)} · {p.scene} · от {p.min_price ?? "—"} ₽</span>
               <button className="btn btn-secondary" onClick={async () => { await api.adminDeletePerformance(p.id); load(); }}>Удалить</button>
             </div>
           ))}

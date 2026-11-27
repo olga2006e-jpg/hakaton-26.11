@@ -34,23 +34,35 @@ def init_db():
             genre TEXT DEFAULT '',
             age_rating INTEGER DEFAULT 16,
             is_premiere INTEGER DEFAULT 0,
+            is_hit INTEGER DEFAULT 0,
+            is_world_premiere INTEGER DEFAULT 0,
+            is_family INTEGER DEFAULT 0,
+            author TEXT DEFAULT '',
             director TEXT DEFAULT '',
             cast_json TEXT DEFAULT '[]',
             is_active INTEGER DEFAULT 1,
-            sort_order INTEGER DEFAULT 0
+            sort_order INTEGER DEFAULT 0,
+            rating_yandex REAL
         );
         CREATE TABLE IF NOT EXISTS performances (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             show_id INTEGER NOT NULL REFERENCES shows(id) ON DELETE CASCADE,
             starts_at TEXT NOT NULL,
             ends_at TEXT,
-            scene TEXT DEFAULT 'Основная сцена',
+            scene TEXT DEFAULT 'main',
             ticket_url TEXT DEFAULT '',
             min_price INTEGER,
             max_price INTEGER,
             status TEXT DEFAULT 'on_sale',
             sales_open_at TEXT,
             availability_cached_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS admins (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            telegram_id INTEGER UNIQUE NOT NULL,
+            name TEXT DEFAULT '',
+            role TEXT DEFAULT 'editor',
+            created_at TEXT DEFAULT (datetime('now'))
         );
         """)
 
@@ -59,6 +71,6 @@ def show_dict(row: sqlite3.Row) -> dict:
     d = dict(row)
     d["gallery"] = json.loads(d.pop("gallery_json") or "[]")
     d["cast"] = json.loads(d.pop("cast_json") or "[]")
-    d["is_premiere"] = bool(d["is_premiere"])
-    d["is_active"] = bool(d["is_active"])
+    for flag in ("is_premiere", "is_hit", "is_world_premiere", "is_family", "is_active"):
+        d[flag] = bool(d.get(flag, 0))
     return d
