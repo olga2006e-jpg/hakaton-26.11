@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from .. import config
 from ..auth import parse_user
-from ..config import ADMIN_IDS, DEV_MODE
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -14,7 +14,8 @@ class AuthIn(BaseModel):
 
 @router.post("/telegram")
 def auth_telegram(body: AuthIn):
-    if DEV_MODE and body.dev_telegram_id and not body.init_data:
+    # Та же логика, что в require_admin: невалидный initData → 401 даже при DEV_MODE
+    if not body.init_data and config.DEV_MODE and body.dev_telegram_id:
         uid, name, username = body.dev_telegram_id, "Dev User", "dev"
     else:
         u = parse_user(body.init_data)
@@ -23,5 +24,5 @@ def auth_telegram(body: AuthIn):
         "telegram_id": uid,
         "first_name": name,
         "username": username,
-        "is_admin": uid in ADMIN_IDS,
+        "is_admin": uid in config.ADMIN_IDS,
     }

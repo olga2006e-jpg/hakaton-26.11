@@ -1,8 +1,14 @@
 import json
+
+from . import config
 from .database import db
 
 
 def seed_if_empty():
+    """Демо-спектакли создаются только при SEED_DEMO=true и только в пустой базе:
+    существующие данные никогда не удаляются и не перезаписываются."""
+    if not config.SEED_DEMO:
+        return
     with db() as conn:
         if conn.execute("SELECT COUNT(*) AS c FROM shows").fetchone()["c"]:
             return
@@ -85,15 +91,16 @@ def seed_if_empty():
              1, 4, None),
         ]
 
+        ids = []
         for s in shows:
-            conn.execute(
+            ids.append(conn.execute(
                 """INSERT INTO shows
                    (title, slug, short_description, description, poster_url,
                     duration_minutes, genre, age_rating,
                     is_premiere, is_hit, is_world_premiere, is_family,
                     author, director, cast_json,
                     is_active, sort_order, rating_yandex)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", s)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", s).lastrowid)
 
         # Сеансы
         performances = [
@@ -111,5 +118,5 @@ def seed_if_empty():
             """INSERT INTO performances
                (show_id, starts_at, scene, ticket_url, min_price, max_price, status)
                VALUES (?,?,?,?,?,?,?)""",
-            performances,
+            [(ids[n - 1], *rest) for n, *rest in performances],
         )
