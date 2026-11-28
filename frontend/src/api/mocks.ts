@@ -1,6 +1,6 @@
 // Демо-данные для режима VITE_USE_MOCKS=true (копия backend/app/seed.py).
 // Позволяют показать приложение без запущенного backend.
-import type { Api } from "./client";
+import { ApiError, type Api } from "./client";
 import type { Performance, Show, ShowWithPerformances } from "./types";
 
 const base = {
@@ -171,9 +171,14 @@ export const mockApi: Api = {
       performances = [...performances, perf];
       return wait(perf);
     },
+    updatePerformance: (id, data) => {
+      performances = performances.map((p) => (p.id === id ? { ...p, ...data } : p));
+      return wait(performances.find((p) => p.id === id)!);
+    },
     deletePerformance: (id) => {
       performances = performances.filter((p) => p.id !== id);
       return wait({ ok: true });
     },
+    uploadMedia: () => Promise.reject(new ApiError(404, "Not Found")),
   },
 };

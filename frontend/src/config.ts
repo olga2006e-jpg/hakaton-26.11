@@ -21,6 +21,8 @@ export const config = {
   // Логотип для экрана загрузки (светлая/тёмная тема). Утверждённый файл кладётся в public/brand/ — код менять не нужно.
   brandLogoLight: env.VITE_BRAND_LOGO_LIGHT || "/brand/logo-placeholder-light.svg",
   brandLogoDark: env.VITE_BRAND_LOGO_DARK || "/brand/logo-placeholder-dark.svg",
+  // Длительность истории-картинки, мс (для видео берётся длина ролика)
+  storyImageMs: Math.max(2000, Number(env.VITE_STORY_IMAGE_MS) || 7000),
   // Тестовые платежи: показываем зрителю, что деньги не списываются и билеты недействительны
   paymentTestMode: env.VITE_PAYMENT_TEST_MODE === "true",
   // Только vite dev: локальная тестовая схема зала. import.meta.env.DEV = false в сборке → ветка вырезается

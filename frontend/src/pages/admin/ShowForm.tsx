@@ -2,8 +2,10 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ShowInput } from "../../api/types";
 import Button from "../../components/ui/Button";
 import { isValidPosterUrl } from "../../utils/posters";
+import { useEffect } from "react";
 import { castToText, textToCast } from "./adminUtils";
-import PosterPreview from "./PosterPreview";
+import GalleryField from "./GalleryField";
+import MediaField from "./MediaField";
 import styles from "./admin.module.css";
 
 interface Props {
@@ -12,12 +14,16 @@ interface Props {
   saving: boolean;
   onSubmit: (data: ShowInput) => void;
   onCancel: () => void;
+  /** Какую группу открыть сразу ("media" — из раздела «Медиа») */
+  openGroup?: "basic" | "description" | "credits" | "cast" | "media";
+  /** Кнопка перехода к сеансам этого спектакля (только у существующего спектакля) */
+  onSessions?: () => void;
 }
 
 const AGES = [0, 6, 12, 16, 18, 5];
 
 /** Форма спектакля. Простые поля + состав текстом, без программиста. */
-export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCancel }: Props) {
+export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCancel, openGroup = "basic", onSessions }: Props) {
   const [form, setForm] = useState<ShowInput>(initial);
   const [castText, setCastText] = useState(castToText(initial.cast));
 
@@ -29,123 +35,134 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
     setForm((f) => ({ ...f, [name]: name === "age_rating" ? Number(value) : parsed }));
   };
 
-  const posterRef = useRef<HTMLInputElement>(null);
-  const [posterError, setPosterError] = useState("");
+  const mediaRef = useRef<HTMLDetailsElement>(null);
+  const [formError, setFormError] = useState("");
+  useEffect(() => {
+    if (openGroup === "media") mediaRef.current?.scrollIntoView({ block: "start" });
+  }, [openGroup]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!isValidPosterUrl(form.poster_url)) {
-      setPosterError("Укажите адрес https://… или путь к файлу, например /posters/photo.jpg");
-      posterRef.current?.focus();
+      setFormError("Афиша: укажите адрес https://… или путь к файлу, например /posters/photo.jpg");
+      mediaRef.current?.setAttribute("open", "");
       return;
     }
-    onSubmit({ ...form, title: form.title.trim(), cast: textToCast(castText) });
+    setFormError("");
+    onSubmit({ ...form, title: form.title.trim(), cast: textToCast(castText), gallery: form.gallery.filter((g) => g.trim()) });
   };
 
   return (
-    <form className={styles.form} onSubmit={submit}>
-      <label className={styles.field}>
-        <span>Название *</span>
-        <input name="title" value={form.title} onChange={onField} required maxLength={120} />
-      </label>
+    <form className={styles.form} onSubmit={submit} noValidate>
+      {/* ---------- 1. Основное ---------- */}
+      <details className={styles.group} open={openGroup === "basic" || undefined}>
+        <summary>Основное</summary>
+        <div className={styles.groupBody}>
+          <label className={styles.field}>
+            <span>Название *</span>
+            <input name="title" value={form.title} onChange={onField} required maxLength={120} data-testid="f-title" />
+          </label>
+          <label className={styles.field}>
+            <span>Подзаголовок</span>
+            <input name="short_description" value={form.short_description} onChange={onField} placeholder="Драма в двух действиях" />
+          </label>
+          <div className={styles.grid3}>
+            <label className={styles.field}>
+              <span>Жанр</span>
+              <input name="genre" value={form.genre} onChange={onField} />
+            </label>
+            <label className={styles.field}>
+              <span>Возраст</span>
+              <select name="age_rating" value={form.age_rating} onChange={onField}>
+                {[...new Set([...AGES, form.age_rating])].sort((a, b) => a - b).map((a) => (
+                  <option key={a} value={a}>
+                    {a}+
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Минут</span>
+              <input name="duration_minutes" type="number" inputMode="numeric" min={10} max={600} value={form.duration_minutes} onChange={onField} />
+            </label>
+          </div>
+          <fieldset className={styles.checks}>
+            <legend>Отметки на афише</legend>
+            <label><input type="checkbox" name="is_premiere" checked={form.is_premiere} onChange={onField} /> Премьера</label>
+            <label><input type="checkbox" name="is_world_premiere" checked={form.is_world_premiere} onChange={onField} /> Мировая премьера</label>
+            <label><input type="checkbox" name="is_hit" checked={form.is_hit} onChange={onField} /> Хит театра</label>
+            <label><input type="checkbox" name="is_family" checked={form.is_family} onChange={onField} /> Для всей семьи</label>
+            <label><input type="checkbox" name="is_active" checked={form.is_active} onChange={onField} /> Показывать на витрине</label>
+          </fieldset>
+        </div>
+      </details>
 
-      <label className={styles.field}>
-        <span>Подзаголовок</span>
-        <input name="short_description" value={form.short_description} onChange={onField} placeholder="Драма в двух действиях" />
-      </label>
+      {/* ---------- 2. Описание ---------- */}
+      <details className={styles.group} open={openGroup === "description" || undefined}>
+        <summary>Описание</summary>
+        <div className={styles.groupBody}>
+          <label className={styles.field}>
+            <span>Текст (абзацы — через пустую строку)</span>
+            <textarea name="description" value={form.description} onChange={onField} rows={8} />
+          </label>
+          <label className={styles.field}>
+            <span>Источник сведений (необязательно)</span>
+            <input name="source_note" value={form.source_note ?? ""} onChange={onField} placeholder="Например: сайт театра" />
+          </label>
+        </div>
+      </details>
 
-      <label className={styles.field}>
-        <span>Описание (абзацы — через пустую строку)</span>
-        <textarea name="description" value={form.description} onChange={onField} rows={6} />
-      </label>
+      {/* ---------- 3. Постановочная группа ---------- */}
+      <details className={styles.group} open={openGroup === "credits" || undefined}>
+        <summary>Постановочная группа</summary>
+        <div className={styles.groupBody}>
+          <label className={styles.field}>
+            <span>Автор</span>
+            <input name="author" value={form.author} onChange={onField} />
+          </label>
+          <label className={styles.field}>
+            <span>Режиссёр</span>
+            <input name="director" value={form.director} onChange={onField} />
+          </label>
+          <p className={styles.hint}>Остальные должности (художник, хореограф, композитор) появятся после поддержки структурированных credits на сервере.</p>
+        </div>
+      </details>
 
-      <label className={styles.field}>
-        <span>Ссылка на афишу (картинка)</span>
-        <input
-          ref={posterRef}
-          name="poster_url"
-          type="text"
-          inputMode="url"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={form.poster_url}
-          onChange={(e) => {
-            setPosterError("");
-            onField(e);
-          }}
-          placeholder="https://… или /posters/photo.jpg"
-          aria-invalid={!!posterError}
-          aria-describedby="poster-hint"
-        />
-      </label>
-      {posterError && (
+      {/* ---------- 4. Состав ---------- */}
+      <details className={styles.group} open={openGroup === "cast" || undefined}>
+        <summary>Состав</summary>
+        <div className={styles.groupBody}>
+          <label className={styles.field}>
+            <span>По строке: «Роль — Актёр»</span>
+            <textarea value={castText} onChange={(e) => setCastText(e.target.value)} rows={5} placeholder={"Анна Каренина — Мария Волкова\nВронский — Олег Парменов"} />
+          </label>
+        </div>
+      </details>
+
+      {/* ---------- 5. Медиа ---------- */}
+      <details className={styles.group} ref={mediaRef} open={openGroup === "media" || undefined} data-testid="group-media">
+        <summary>Медиа</summary>
+        <div className={styles.groupBody}>
+          <MediaField kind="image" label="Афиша" value={form.poster_url} onChange={(u) => setForm((f) => ({ ...f, poster_url: u }))} testid="m-poster" hint="Показывается в афише и на экране спектакля в родных пропорциях, без обрезки. Подойдёт вертикальный постер." />
+          <GalleryField value={form.gallery} onChange={(g) => setForm((f) => ({ ...f, gallery: g }))} />
+          <MediaField kind="video" label="Ролик для историй" value={form.trailer_url ?? ""} onChange={(u) => setForm((f) => ({ ...f, trailer_url: u }))} testid="m-video" hint="Необязательно. Без ролика в истории показывается афиша. Ролик идёт без звука." />
+        </div>
+      </details>
+
+      {formError && (
         <p className={styles.fieldError} role="alert">
-          {posterError}
+          {formError}
         </p>
       )}
-      <p id="poster-hint" className={styles.hint}>
-        Полный адрес или путь к файлу в папке public (например, /posters/photo.jpg). Лучше всего подходят горизонтальные
-        фото 4:3 — лишнее обрезается по центру.
-      </p>
-      {form.poster_url.trim() && isValidPosterUrl(form.poster_url) && (
-        <PosterPreview src={form.poster_url} title={form.title} />
-      )}
-
-      <div className={styles.grid3}>
-        <label className={styles.field}>
-          <span>Жанр</span>
-          <input name="genre" value={form.genre} onChange={onField} />
-        </label>
-        <label className={styles.field}>
-          <span>Возраст</span>
-          <select name="age_rating" value={form.age_rating} onChange={onField}>
-            {[...new Set([...AGES, form.age_rating])].sort((a, b) => a - b).map((a) => (
-              <option key={a} value={a}>
-                {a}+
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.field}>
-          <span>Минут</span>
-          <input name="duration_minutes" type="number" min={10} max={600} value={form.duration_minutes} onChange={onField} />
-        </label>
-      </div>
-
-      <div className={styles.grid2}>
-        <label className={styles.field}>
-          <span>Автор</span>
-          <input name="author" value={form.author} onChange={onField} />
-        </label>
-        <label className={styles.field}>
-          <span>Режиссёр</span>
-          <input name="director" value={form.director} onChange={onField} />
-        </label>
-      </div>
-
-      <label className={styles.field}>
-        <span>Состав — по строке: «Роль — Актёр»</span>
-        <textarea
-          value={castText}
-          onChange={(e) => setCastText(e.target.value)}
-          rows={4}
-          placeholder={"Анна Каренина — Мария Волкова\nВронский — Олег Парменов"}
-        />
-      </label>
-
-      <fieldset className={styles.checks}>
-        <legend>Отметки на афише</legend>
-        <label><input type="checkbox" name="is_premiere" checked={form.is_premiere} onChange={onField} /> Премьера</label>
-        <label><input type="checkbox" name="is_world_premiere" checked={form.is_world_premiere} onChange={onField} /> Мировая премьера</label>
-        <label><input type="checkbox" name="is_hit" checked={form.is_hit} onChange={onField} /> Хит театра</label>
-        <label><input type="checkbox" name="is_family" checked={form.is_family} onChange={onField} /> Для всей семьи</label>
-        <label><input type="checkbox" name="is_active" checked={form.is_active} onChange={onField} /> Показывать на витрине</label>
-      </fieldset>
-
       <div className={styles.formActions}>
-        <Button type="submit" loading={saving} disabled={!form.title.trim()}>
+        <Button type="submit" loading={saving} disabled={!form.title.trim()} data-testid="save-show">
           {submitLabel}
         </Button>
+        {onSessions && (
+          <Button type="button" variant="secondary" onClick={onSessions} data-testid="to-sessions">
+            Сеансы
+          </Button>
+        )}
         <Button type="button" variant="secondary" onClick={onCancel}>
           Отмена
         </Button>

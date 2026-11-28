@@ -11,7 +11,7 @@ import { Skeleton } from "../ui/States";
 import styles from "./ShowCard.module.css";
 
 /**
- * Карточка афиши: слева постер на всю высоту карточки, справа название, дата, жанр и кнопка покупки.
+ * Карточка афиши: слева постер в родных пропорциях (сверху), справа название, дата, жанр и кнопка покупки.
  * Клик по постеру/названию → страница спектакля; кнопка → сразу выбор мест (пока покупка не включена — страница спектакля).
  */
 export default function ShowCard({ show }: { show: Show }) {
@@ -21,7 +21,7 @@ export default function ShowCard({ show }: { show: Show }) {
   return (
     <article className={styles.card}>
       <Link to={`/show/${show.id}`} className={styles.media} aria-label={`Открыть спектакль «${show.title}»`}>
-        <Poster src={show.poster_url} title={show.title} fill />
+        <Poster src={show.poster_url} title={show.title} natural />
         <span className={styles.age}>{show.age_rating}+</span>
       </Link>
 
@@ -60,7 +60,7 @@ export function ShowCardSkeleton() {
   return (
     <div className={styles.card} aria-hidden="true">
       <div className={styles.media}>
-        <Skeleton height="100%" style={{ position: "absolute", inset: 0 }} />
+        <Skeleton height={0} style={{ aspectRatio: "3 / 4", height: "auto" }} />
       </div>
       <div className={styles.body}>
         <Skeleton width="45%" height={12} />

@@ -113,6 +113,7 @@ export default function ShowDetails({ show, cta }: Props) {
               {paragraphs.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
+              {show.source_note?.trim() && <p className="muted small">Источник: {show.source_note}</p>}
             </div>
           </Fold>
         )}

@@ -469,16 +469,31 @@ export default function BookingPage() {
         )}
 
         {/* Лучшие места: подсказка по свободным местам; ничего не выбирает и не резервирует сама */}
-        <div className={styles.tools}>
-          <button type="button" className={styles.tool} aria-expanded={bestOpen} onClick={() => setBestOpen((v) => !v)} data-testid="best-toggle" disabled={busy}>
-            <Icon name="star" size={14} /> Лучшие места
+        {/* Лучшие места — главное действие наравне с покупкой: большая белая кнопка. Подсказка по свободным местам, ничего не резервирует */}
+        <Button
+          block
+          variant="light"
+          className={styles.bestBtn}
+          aria-expanded={bestOpen}
+          disabled={busy || confirmed}
+          data-testid="best-toggle"
+          onClick={() => {
+            if (bestOpen) {
+              setBestOpen(false);
+              setBest(null);
+            } else {
+              setBestOpen(true);
+              runBest(bestCount);
+            }
+          }}
+        >
+          <Icon name="star" size={16} /> Лучшие места
+        </Button>
+        {config.promoEnabled && picked.length > 0 && (
+          <button type="button" className={styles.tool} aria-expanded={promoOpen} onClick={() => setPromoOpen((v) => !v)} data-testid="promo-toggle" disabled={busy}>
+            <Icon name="ticket" size={14} /> {promo?.valid ? `Промокод ${promo.code}` : "Ввести промокод"}
           </button>
-          {config.promoEnabled && picked.length > 0 && (
-            <button type="button" className={styles.tool} aria-expanded={promoOpen} onClick={() => setPromoOpen((v) => !v)} data-testid="promo-toggle" disabled={busy}>
-              <Icon name="ticket" size={14} /> {promo?.valid ? `Промокод ${promo.code}` : "Ввести промокод"}
-            </button>
-          )}
-        </div>
+        )}
         {bestOpen && (
           <div className={styles.panel} data-testid="best-panel">
             <div className={styles.panelRow} role="group" aria-label="Сколько мест нужно">

@@ -6,12 +6,10 @@ import Button from "../components/ui/Button";
 import Icon from "../components/ui/Icon";
 import { EmptyState, ErrorState } from "../components/ui/States";
 import { useRole } from "../hooks/useRole";
+import { bootDone, markBootDone } from "../utils/boot";
 import { useNavigate } from "react-router-dom";
 import { useAsync } from "../hooks/useAsync";
 import styles from "./pages.module.css";
-
-// Первая загрузка данных за сеанс приложения: пока она идёт, показываем экран запуска с логотипом (а не скелетоны)
-let firstLoadDone = false;
 
 export default function AfishaPage() {
   const navigate = useNavigate();
@@ -30,10 +28,10 @@ export default function AfishaPage() {
   );
 
   useEffect(() => {
-    if (!loading) firstLoadDone = true;
+    if (!loading && !error) markBootDone();
   }, [loading]);
 
-  if (!firstLoadDone && (loading || error)) {
+  if (!bootDone() && (loading || error)) {
     return (
       <div className="page">
         <BrandLoader error={error} onRetry={reload} />

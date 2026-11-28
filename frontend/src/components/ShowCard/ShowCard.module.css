@@ -1,23 +1,26 @@
 /*
- * Карточка афиши: постер слева на всю высоту карточки (object-fit: cover, без пустой полосы снизу), текст и кнопка справа.
+ * Карточка афиши: постер слева в родных пропорциях файла (без обрезки и растяжения, сверху), текст справа от верхнего края,
+ * кнопка покупки внизу. Под узким постером допускается пустое место.
  * Высота карточки считается от реальной видимой области Telegram (--viewport-h = tg stable height), чтобы на экране
  * помещалось ≈ 2,5 карточки: вторая видна целиком, третья — наполовину, и понятно, что список можно листать.
  */
 .card {
   --card-h: clamp(200px, calc((var(--viewport-h) - 34px) / 2.5 - 10px), 300px);
   display: grid;
-  grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
+  grid-template-columns: minmax(104px, 44%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start; /* постер и текст — от верхнего края; кнопка прижата к низу блока текста */
   min-height: var(--card-h);
-  background: var(--surface);
+  padding: 12px;
+  background: transparent; /* фон как у страницы в обеих темах; рамка и акценты остаются */
   border: 1px solid var(--line);
 }
 
 .media {
   position: relative;
   display: block;
-  overflow: hidden;
-  background: var(--surface-2);
-  min-height: 100%;
+  align-self: start;
+  min-width: 0;
 }
 
 .age {
@@ -40,12 +43,13 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  align-self: stretch; /* на всю высоту карточки, чтобы кнопка могла уйти вниз */
   gap: 8px;
-  padding: 12px;
+  min-height: calc(var(--card-h) - 26px);
 }
 
-/* Текстовый блок занимает свободное место и центрируется: лишняя высота делится сверху и снизу, а не повисает дырой над кнопкой */
-.info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+/* Текстовый блок прижат к верху (не центрируется); свободное место остаётся между метаданными и кнопкой */
+.info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; }
 .blurb {
   color: var(--muted);
   font-size: 13px;
@@ -72,14 +76,14 @@
   min-height: 44px;
   white-space: nowrap;
   overflow: hidden;
-  font-size: clamp(10px, 6cqw, 13px);
+  font-size: clamp(9px, 6cqw, 13px);
   letter-spacing: 0;
-  padding-inline: 8px;
+  padding-inline: 4px;
 }
 
 @media (max-width: 340px) {
-  .card { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); }
-  .body { padding: 10px; gap: 6px; }
+  .card { grid-template-columns: minmax(96px, 40%) minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .body { gap: 6px; }
 }
 
 /* Низкий экран (iPhone SE и меньше): краткое описание не показываем, иначе карточка перестаёт вмещаться в область Telegram */

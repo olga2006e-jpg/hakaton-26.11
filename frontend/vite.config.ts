@@ -20,6 +20,11 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_PROXY_TARGET || "http://localhost:8000",
           changeOrigin: true,
         },
+        // Загруженные в кабинете афиши и ролики отдаёт backend (/media/<id>.<ext>)
+        "/media": {
+          target: env.VITE_PROXY_TARGET || "http://localhost:8000",
+          changeOrigin: true,
+        },
       },
     },
   };

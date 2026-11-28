@@ -1,89 +1,156 @@
-.form { display: flex; flex-direction: column; gap: 14px; }
-.form h3 { font-size: 13px; }
+/*
+ * Кабинет. Шрифты: Cygre — для форм, подписей и всех рабочих элементов; Onder — только для крупных заголовков и фирменных кнопок
+ * (Button). Размеры: подписи 14px, поля 16px (iOS не приближает страницу при фокусе), подсказки 13px. Текст не сжимаем:
+ * длинное переносится, контейнеры могут расти. Цвета — только токены, поэтому светлая и тёмная темы работают одинаково.
+ */
+.admin { display: flex; flex-direction: column; gap: 14px; overflow-wrap: anywhere; }
+.admin > * { min-width: 0; }
+.admin h1 { overflow-wrap: break-word; }
 
-.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.field > span { font-size: 12px; font-weight: 700; color: var(--muted); }
-.field input,
-.field select,
-.field textarea {
-  width: 100%;
+/* ---------- Разделы ---------- */
+.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; }
+.tab {
   min-height: 44px;
-  padding: 10px 12px;
-  background: var(--surface);
+  padding: 0 8px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  font-size: 15px; /* ≥15px — iOS не зумит поле при фокусе */
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
 }
-.field textarea { resize: vertical; line-height: 1.45; }
+.tabActive { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ---------- Формы ---------- */
+.form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.formTitle { font-size: 14px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > span { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.field input,
+.field select,
+.field textarea,
+.urlRow input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.35;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; text-overflow: ellipsis; }
+.field input[type="date"],
+.field input[type="time"] { display: block; }
+.field textarea { resize: vertical; min-height: 96px; }
 .field input:focus,
 .field select:focus,
-.field textarea:focus { outline: none; border-color: var(--accent-ink); }
+.field textarea:focus,
+.urlRow input:focus { outline: none; border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); }
+.field input[aria-invalid="true"] { border-color: var(--accent-ink); }
 
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.grid3 { display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr; gap: 10px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 10px; }
 
-.preview { width: 100%; max-width: 360px; border: 1px solid var(--line-soft); }
-.hint { font-size: 12px; color: var(--muted); }
-.fieldError { font-size: 13px; font-weight: 600; color: var(--accent-ink); }
+.hint { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.fieldError { display: block; font-size: 13px; font-style: normal; font-weight: 700; line-height: 1.35; color: var(--accent-ink); }
+.notice { padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius); font-size: 13px; line-height: 1.45; }
+.warn { padding: 8px 12px; border: 1px solid var(--accent-ink); border-radius: var(--radius); font-size: 13px; line-height: 1.4; color: var(--accent-ink); }
 
-.checks { border: none; display: flex; flex-direction: column; gap: 10px; }
-.checks legend { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
-.checks label { display: flex; align-items: center; gap: 10px; min-height: 32px; }
-.checks input { width: 20px; height: 20px; accent-color: var(--accent); }
+.checks { border: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.checks legend { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.checks label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; }
+.checks input { flex: 0 0 auto; width: 22px; height: 22px; accent-color: var(--accent); }
 
-.formActions { display: flex; gap: 10px; flex-wrap: wrap; }
+.formActions { display: flex; flex-direction: column; gap: 10px; }
+.formActions > * { width: 100%; }
+@media (min-width: 520px) { .formActions { flex-direction: row; } .formActions > * { flex: 1 1 0; } }
 
-.banner {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  border-radius: var(--radius);
-  font-size: 14px;
-  word-break: break-word;
+/* Группы показа спектакля: основное / описание / постановочная группа / состав / медиа */
+.group { border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.group > summary {
+  display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 14px;
+  font-family: var(--font-display); font-size: 11px; line-height: var(--lh-display); word-spacing: var(--ws-display);
+  text-transform: uppercase; cursor: pointer; list-style: none;
 }
-.banner button { font-size: 20px; line-height: 1; color: inherit; }
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform 0.2s; }
+.group[open] > summary::after { transform: rotate(45deg); }
+.group[open] > summary { border-bottom: 1px solid var(--line-soft); }
+.groupBody { display: flex; flex-direction: column; gap: 14px; padding: 14px; min-width: 0; }
+
+.banner { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 14px; border-radius: var(--radius); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.banner button { flex: 0 0 auto; width: 32px; height: 32px; font-size: 20px; line-height: 1; color: inherit; }
 .ok { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
 .error { background: color-mix(in srgb, var(--accent-ink) 12%, transparent); color: var(--accent-ink); }
 
+/* ---------- Медиа ---------- */
+.media { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mediaLabel { font-size: 14px; font-weight: 700; }
+.mediaPreview { background: var(--surface-2); border: 1px solid var(--line-soft); display: grid; place-items: center; max-width: 360px; }
+.mediaPreview img, .mediaPreview video { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; }
+.mediaEmpty { display: grid; place-items: center; min-height: 72px; padding: 12px; border: 1px dashed var(--line-soft); border-radius: var(--radius); font-size: 14px; color: var(--muted); text-align: center; }
+.mediaActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.progressRow { display: flex; align-items: center; gap: 10px; }
+.progress { flex: 1 1 auto; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); transition: width 0.15s linear; }
+.progressText { font-size: 13px; font-weight: 700; min-width: 3ch; text-align: right; }
+.urlAlt summary { min-height: 40px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--accent-ink); cursor: pointer; }
+.urlRow { display: flex; gap: 8px; padding-top: 4px; }
+.galleryGrid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.galleryGrid li { position: relative; border: 1px solid var(--line-soft); background: var(--surface-2); }
+.galleryGrid img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; display: block; }
+.galleryRemove { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 50%; color: var(--text); }
+
+/* Кнопки-инструменты: Cygre, не Onder */
+.tool { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; }
+.tool:disabled { opacity: 0.45; }
+.tool:active:not(:disabled) { background: var(--surface-2); }
+.danger { color: var(--accent-ink); }
+.linkBtn { min-height: 32px; padding: 0 4px; font-size: 14px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; }
+
 /* ---------- Список спектаклей ---------- */
-.showList, .perfList { list-style: none; display: flex; flex-direction: column; }
-
-.showItem, .perfList li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line-soft);
-}
-.showInfo, .perfList li > div { display: flex; flex-direction: column; min-width: 0; }
-.showInfo { flex: 1 1 120px; overflow-wrap: anywhere; }
-
-/* Миниатюра афиши: вертикальная 3:4, обрезка по центру (пропорции задаёт <Poster ratio>) */
-.thumb {
-  flex: 0 0 auto;
-  width: 56px;
-  border: 1px solid var(--line-soft);
-}
+.showList { list-style: none; display: flex; flex-direction: column; }
+.showItem { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+.showInfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.showInfo strong { font-size: 16px; line-height: 1.3; }
+.showActions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.thumb { width: 56px; border: 1px solid var(--line-soft); }
 .hidden { opacity: 0.55; }
-.past { opacity: 0.5; }
+.past { opacity: 0.6; }
 
-.showActions { display: flex; gap: 4px; flex: 0 0 auto; }
-@media (max-width: 400px) {
-  .showItem { flex-wrap: wrap; }
-  .showActions { flex: 1 0 100%; justify-content: flex-end; }
-}
-
-.iconBtn {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  color: var(--text);
-}
+.iconBtn { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); color: var(--text); }
 .iconBtn:active { background: var(--surface-2); }
 .headActions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Сеансы ---------- */
+.sessions { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sessionList { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.session { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.sessionHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.sessionHead strong { font-size: 16px; line-height: 1.3; }
+.sessionMeta { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.sessionActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sessionActions .tool { flex: 1 1 120px; }
+.badge { display: inline-block; padding: 3px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+.badgeOk { color: var(--success); border-color: var(--success); }
+.badgeBad { color: var(--accent-ink); border-color: var(--accent-ink); }
+.pastBlock summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
+
+/* ---------- Продажа билетов ---------- */
+.sales { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); min-width: 0; }
+.sales legend { padding: 0 6px; font-size: 14px; font-weight: 700; }
+.modeCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.modeCard { display: flex; align-items: flex-start; gap: 10px; padding: 12px; text-align: left; border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.modeCard[aria-checked="true"] { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent-ink) 8%, var(--surface)); }
+.modeDot { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; border: 2px solid var(--line); border-radius: 50%; }
+.modeCard[aria-checked="true"] .modeDot { border-color: var(--accent-ink); background: radial-gradient(circle, var(--accent-ink) 45%, transparent 50%); }
+.modeText { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.modeText strong { font-size: 15px; color: var(--text); }

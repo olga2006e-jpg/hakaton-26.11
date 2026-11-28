@@ -54,6 +54,10 @@ export interface Show {
   is_active: boolean;
   sort_order: number;
   rating_yandex?: number | null;
+  /** Необязательно (backend пока не присылает): короткий ролик для историй. https-адрес или путь /media/…; без него показывается афиша */
+  trailer_url?: string | null;
+  /** Необязательно: откуда взяты сведения о спектакле (например, «сайт театра»); показывается мелким шрифтом в «О спектакле» */
+  source_note?: string | null;
   // есть только в GET /api/shows (список)
   next_date?: string | null;
   price_from?: number | null;

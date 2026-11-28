@@ -4,7 +4,7 @@ import styles from "./ui.module.css";
 
 // Props расширяет стандартные атрибуты <button>: onClick, disabled, type и т.д.
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "light";
   size?: "md" | "sm";
   block?: boolean; // на всю ширину
   loading?: boolean;

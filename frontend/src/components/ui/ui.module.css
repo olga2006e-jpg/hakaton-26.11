@@ -19,6 +19,9 @@
   line-height: var(--lh-display); /* у Onder очень высокие заглавные: в две строки они иначе касаются */
   padding-block: 6px;
   text-align: center;
+  overflow-wrap: normal; /* подпись кнопки не рвём посередине слова: лучше перенос между словами */
+  word-break: keep-all;
+  hyphens: none;
 }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -29,7 +32,7 @@
 .secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
 .ghost { background: transparent; color: var(--accent-ink); padding: 0 8px; }
 
-.sm { min-height: 40px; padding: 0 12px; font-size: 10px; }
+.sm { min-height: 40px; padding: 0 12px; font-size: 11px; }
 .block { width: 100%; }
 
 .spinner {
@@ -60,7 +63,7 @@
   padding: 48px 16px;
 }
 .messageIcon { color: var(--accent-ink); margin-bottom: 14px; }
-.messageTitle { font-family: var(--font-display); font-size: 10px; font-weight: 400; text-transform: uppercase; line-height: var(--lh-display); word-spacing: var(--ws-display); }
+.messageTitle { font-family: var(--font-display); font-size: 12px; font-weight: 400; text-transform: uppercase; line-height: var(--lh-display); word-spacing: var(--ws-display); }
 .messageText { color: var(--muted); margin-top: 6px; max-width: 320px; }
 .messageAction { margin-top: 18px; }
 
@@ -112,3 +115,7 @@
 .badge_accent { background: var(--accent); color: var(--on-accent); }
 .badge_dark { background: var(--text); color: var(--bg); }
 .badge_outline { border: 1px solid var(--accent-ink); color: var(--accent-ink); }
+
+/* Светлая прямоугольная кнопка (белая, чёрный шрифт Onder): «Лучшие места», «Галерея». Цвета не зависят от темы — по ТЗ */
+.light { background: #ffffff; color: #000000; border: 1.5px solid #000000; }
+.light:active:not(:disabled) { background: #ececec; }

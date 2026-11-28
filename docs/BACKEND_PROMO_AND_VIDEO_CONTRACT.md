@@ -58,3 +58,9 @@ No change. `is_admin` from `/api/auth/telegram` (signed initData + `ADMIN_IDS`) 
 ## 4. Still open from earlier rounds (unchanged)
 Hall/seat/order/cancel endpoints, `createInvoiceLink`, bot `pre_checkout_query` / `successful_payment`, test/live separation,
 `credits`, `price_tier_colors`: see `docs/BACKEND_PAYMENT_CONTRACT.md` and `docs/BACKEND_CONTRACT_ADDENDUM_R5.md`.
+
+## 5. Update (Round 7): media upload is now implemented as a PROPOSAL branch
+Local branch `proposal/backend-media-upload` (commit `c182d44`, based on `origin/backend` @ `303de1d`, **not pushed, not merged**):
+`POST /api/admin/media` (raw body, `require_admin`, content sniffing, 10 MB images / 60 MB video, random ids, client filenames ignored),
+`DELETE /api/admin/media/{name}`, public `GET /media/{name}` (strict name pattern, `nosniff`, sandbox CSP), `shows.trailer_url` (migration + validation),
+11 tests, no new dependency. Needs backend-owner review before merge. Note: it stores files on local disk (`MEDIA_DIR`); a container without a persistent volume loses them.

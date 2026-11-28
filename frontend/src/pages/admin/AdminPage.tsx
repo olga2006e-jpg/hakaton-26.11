@@ -13,13 +13,20 @@ import { formatDateTime } from "../../utils/format";
 import { copyText, showDeepLink } from "../../utils/links";
 import { upcoming } from "../../utils/shows";
 import { EMPTY_SHOW, toInput } from "./adminUtils";
-import PerformanceManager from "./PerformanceManager";
+import SessionsPanel from "./SessionsPanel";
 import PosterThumb from "./PosterThumb";
 import ShowForm from "./ShowForm";
 import styles from "./admin.module.css";
 
 // Какой экран админки открыт: список, создание или редактирование
-type View = { mode: "list" } | { mode: "create" } | { mode: "edit"; id: number };
+type View = { mode: "list" } | { mode: "create" } | { mode: "edit"; id: number; group?: "media" };
+type Tab = "shows" | "sessions" | "media" | "promos";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "shows", label: "Спектакли" },
+  { id: "sessions", label: "Сеансы" },
+  { id: "media", label: "Медиа" },
+  { id: "promos", label: "Промокоды" },
+];
 
 /**
  * Личный кабинет сотрудника. Открывается по ?startapp=admin.
@@ -32,6 +39,8 @@ export default function AdminPage() {
   const shows = useAsync(() => (isAdmin ? api.admin.getShows() : Promise.resolve([])), [isAdmin]);
 
   const [view, setView] = useState<View>({ mode: "list" });
+  const [tab, setTab] = useState<Tab>("shows");
+  const [sessionsShow, setSessionsShow] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
@@ -126,15 +135,15 @@ export default function AdminPage() {
   };
 
   const banner = message && (
-    <p className={`${styles.banner} ${message.tone === "ok" ? styles.ok : styles.error}`} role="status">
-      {message.text}
+    <p className={`${styles.banner} ${message.tone === "ok" ? styles.ok : styles.error}`} role="status" data-testid="banner">
+      <span>{message.text}</span>
       <button onClick={() => setMessage(null)} aria-label="Скрыть">
         ×
       </button>
     </p>
   );
 
-  // ---------- Создание / редактирование ----------
+  // ---------- Создание / редактирование спектакля ----------
   if (view.mode !== "list") {
     const back = () => {
       setView({ mode: "list" });
@@ -142,90 +151,128 @@ export default function AdminPage() {
     };
     if (view.mode === "edit" && !editing) {
       return (
-        <div className="page">
+        <div className={`page ${styles.admin}`}>
           {shows.loading ? <Skeleton height={300} /> : <EmptyState title="Спектакль не найден" action={<Button onClick={back}>К списку</Button>} />}
         </div>
       );
     }
     return (
-      <div className="page">
-        <PageHeader title={editing ? editing.title : "Новый спектакль"} subtitle={editing ? `ID ${editing.id}` : undefined} />
+      <div className={`page ${styles.admin}`}>
+        <PageHeader title={editing ? editing.title : "Новый спектакль"} subtitle={editing ? `№ ${editing.id}` : undefined} />
         {banner}
         <ShowForm
-          key={editing?.id ?? "new"} // новый key = форма сбрасывается при смене спектакля
+          key={`${editing?.id ?? "new"}-${view.mode === "edit" ? view.group ?? "" : ""}`} // новый key = форма сбрасывается при смене спектакля
           initial={editing ? toInput(editing) : EMPTY_SHOW}
           submitLabel={editing ? "Сохранить" : "Создать спектакль"}
           saving={saving}
           onSubmit={save}
           onCancel={back}
+          openGroup={view.mode === "edit" ? view.group ?? "basic" : "basic"}
+          onSessions={
+            editing
+              ? () => {
+                  setSessionsShow(editing.id);
+                  setTab("sessions");
+                  back();
+                }
+              : undefined
+          }
         />
-        {editing && (
-          <PerformanceManager
-            showId={editing.id}
-            performances={editing.performances}
-            onChanged={shows.reload}
-            onMessage={notify}
-          />
-        )}
       </div>
     );
   }
 
-  // ---------- Список ----------
+  // ---------- Разделы кабинета ----------
   return (
-    <div className="page">
+    <div className={`page ${styles.admin}`}>
       <PageHeader
         title="Кабинет"
         subtitle={`Здравствуйте, ${auth.data?.first_name}! Изменения сразу видны зрителям.`}
         action={
-          <div className={styles.headActions}>
-            <Button size="sm" variant="secondary" onClick={() => navigate("/")} data-testid="preview-app">
-              <Icon name="eye" size={14} /> Просмотр приложения
-            </Button>
-            <Button size="sm" onClick={() => setView({ mode: "create" })}>
-              <Icon name="plus" size={14} /> Спектакль
-            </Button>
-          </div>
+          <Button size="sm" variant="secondary" onClick={() => navigate("/")} data-testid="preview-app">
+            <Icon name="eye" size={14} /> Просмотр приложения
+          </Button>
         }
       />
       {banner}
 
-      {shows.loading && <Skeleton height={120} />}
+      <div className={styles.tabs} role="tablist" aria-label="Разделы кабинета">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`${styles.tab} ${tab === t.id ? styles.tabActive : ""}`} onClick={() => { haptic.selection(); setTab(t.id); }} data-testid={`tab-${t.id}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {shows.loading && !shows.data && <Skeleton height={120} />}
       {shows.error && <ErrorState error={shows.error} onRetry={shows.reload} />}
 
-      <ul className={styles.showList}>
-        {list.map((s) => {
-          const next = upcoming(s.performances)[0];
-          return (
-            <li key={s.id} className={`${styles.showItem} ${s.is_active ? "" : styles.hidden}`}>
+      {tab === "shows" && (
+        <>
+          <Button block onClick={() => setView({ mode: "create" })} data-testid="new-show">
+            <Icon name="plus" size={16} /> Новый спектакль
+          </Button>
+          <ul className={styles.showList}>
+            {list.map((s) => {
+              const next = upcoming(s.performances)[0];
+              return (
+                <li key={s.id} className={`${styles.showItem} ${s.is_active ? "" : styles.hidden}`} data-testid="admin-show">
+                  <PosterThumb src={s.poster_url} title={s.title} />
+                  <div className={styles.showInfo}>
+                    <strong>{s.title}</strong>
+                    <span className={styles.sessionMeta}>
+                      № {s.id} · {s.is_active ? "на витрине" : "скрыт"}
+                    </span>
+                    <span className={styles.sessionMeta}>{next ? `Ближайший: ${formatDateTime(next.starts_at)}` : "Нет будущих сеансов"}</span>
+                  </div>
+                  <div className={styles.showActions}>
+                    <button className={styles.iconBtn} onClick={() => setView({ mode: "edit", id: s.id })} aria-label={`Изменить: ${s.title}`} data-testid="edit-show">
+                      <Icon name="edit" size={18} />
+                    </button>
+                    <button className={styles.iconBtn} onClick={() => toggleVisible(s)} aria-label={s.is_active ? `Скрыть: ${s.title}` : `Показать: ${s.title}`}>
+                      <Icon name={s.is_active ? "eye" : "eyeOff"} size={18} />
+                    </button>
+                    <button className={styles.iconBtn} onClick={() => copyLink(s)} aria-label={`Скопировать ссылку: ${s.title}`}>
+                      <Icon name="copy" size={18} />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      {tab === "sessions" && shows.data && <SessionsPanel shows={list} initialShowId={sessionsShow} onShowChange={setSessionsShow} onChanged={shows.reload} onMessage={notify} />}
+
+      {tab === "media" && (
+        <ul className={styles.showList} data-testid="media-list">
+          {list.map((s) => (
+            <li key={s.id} className={styles.showItem}>
               <PosterThumb src={s.poster_url} title={s.title} />
               <div className={styles.showInfo}>
                 <strong>{s.title}</strong>
-                <span className="muted small">
-                  ID {s.id} · {s.is_active ? "на витрине" : "скрыт"} ·{" "}
-                  {next ? `ближайший: ${formatDateTime(next.starts_at)}` : "нет будущих сеансов"}
+                <span className={styles.sessionMeta}>
+                  Афиша: {s.poster_url ? "есть" : "нет"} · Фото: {s.gallery.length} · Ролик: {s.trailer_url ? "есть" : "нет"}
                 </span>
               </div>
               <div className={styles.showActions}>
-                <button className={styles.iconBtn} onClick={() => setView({ mode: "edit", id: s.id })} aria-label="Изменить">
-                  <Icon name="edit" size={18} />
-                </button>
-                <button className={styles.iconBtn} onClick={() => toggleVisible(s)} aria-label={s.is_active ? "Скрыть" : "Показать"}>
-                  <Icon name={s.is_active ? "eye" : "eyeOff"} size={18} />
-                </button>
-                <button className={styles.iconBtn} onClick={() => copyLink(s)} aria-label="Скопировать ссылку для поста">
-                  <Icon name="copy" size={18} />
+                <button className={styles.tool} onClick={() => setView({ mode: "edit", id: s.id, group: "media" })} data-testid="edit-media">
+                  <Icon name="edit" size={16} /> Изменить
                 </button>
               </div>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
 
-      <p className="muted small" style={{ marginTop: 16 }}>
-        <Icon name="edit" size={12} /> изменить · <Icon name="eye" size={12} /> скрыть/показать ·{" "}
-        <Icon name="copy" size={12} /> ссылка для поста в канале
-      </p>
+      {tab === "promos" && (
+        <EmptyState
+          icon="ticket"
+          title="Промокоды"
+          text="Раздел появится, когда сервер начнёт проверять промокоды и считать скидку. Сейчас такой возможности на сервере нет."
+        />
+      )}
     </div>
   );
 }

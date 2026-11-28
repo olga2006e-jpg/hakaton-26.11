@@ -5,12 +5,14 @@ import AdminPage from "./pages/admin/AdminPage";
 import AfishaPage from "./pages/AfishaPage";
 import BookingPage from "./pages/BookingPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import StoriesPage from "./pages/StoriesPage";
 import ShowPage from "./pages/ShowPage";
 import TicketsPage from "./pages/TicketsPage";
 
 /*
  * Карта экранов:
- *   /              Афиша (главная)
+ *   /              Истории — главный экран (полноэкранные истории по спектаклям)
+ *   /catalogue     Афиша — список (кнопка «Галерея»)
  *   /show/:id      Спектакль           ← deep link ?startapp=show_ID
  *   /booking/:id   Выбор мест и покупка ?perf=ID
  *   /payment/:id   (удалено) → редирект на /booking/:id: выбор мест и покупка теперь на одном экране
@@ -29,7 +31,8 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<AfishaPage />} />
+        <Route index element={<StoriesPage />} />
+        <Route path="catalogue" element={<AfishaPage />} />
         <Route path="show/:id" element={<ShowPage />} />
         <Route path="booking/:id" element={<BookingPage />} />
         <Route path="payment/:id" element={<LegacyPaymentRedirect />} />

@@ -12,6 +12,8 @@ interface Props {
   className?: string;
   /** Заполнить всю высоту родителя (object-fit: cover), без собственных пропорций — для карточки афиши */
   fill?: boolean;
+  /** Родные пропорции файла: ширина по колонке, высота по реальному размеру картинки; без обрезки и растяжения */
+  natural?: boolean;
   /** Сообщает снаружи, как идёт загрузка (кабинет показывает подсказку при ошибке) */
   onStatus?: (status: "loading" | "loaded" | "error") => void;
 }
@@ -25,7 +27,7 @@ export default function Poster(props: Props) {
   return <PosterImage key={resolvePosterUrl(props.src)} {...props} />;
 }
 
-function PosterImage({ src, title, ratio = "4 / 3", priority = false, className = "", fill = false, onStatus }: Props) {
+function PosterImage({ src, title, ratio = "4 / 3", priority = false, className = "", fill = false, natural = false, onStatus }: Props) {
   const url = resolvePosterUrl(src);
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(url ? "loading" : "error");
   const imgRef = useRef<HTMLImageElement>(null);
@@ -47,12 +49,15 @@ function PosterImage({ src, title, ratio = "4 / 3", priority = false, className 
   }, [url]);
 
   return (
-    <div className={`${styles.frame} ${fill ? styles.fill : ""} ${className}`} style={fill ? undefined : { aspectRatio: ratio }}>
+    <div
+      className={`${styles.frame} ${fill ? styles.fill : ""} ${natural ? styles.natural : ""} ${className}`}
+      style={fill || (natural && status === "loaded") ? undefined : { aspectRatio: natural ? "3 / 4" : ratio }}
+    >
       {status === "loading" && <span className={styles.shimmer} aria-hidden="true" />}
       {url && status !== "error" && (
         <img
           ref={imgRef}
-          className={`${styles.img} ${status === "loaded" ? styles.visible : ""}`}
+          className={`${styles.img} ${natural ? styles.imgNatural : ""} ${status === "loaded" ? styles.visible : ""}`}
           src={url}
           alt={`Афиша спектакля «${title}»`}
           loading={priority ? "eager" : "lazy"}

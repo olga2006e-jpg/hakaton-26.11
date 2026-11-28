@@ -39,3 +39,7 @@
 
 /* Режим «на всю высоту карточки»: рамка тянется по родителю, картинка обрезается по object-fit */
 .fill { position: absolute; inset: 0; }
+
+/* Родные пропорции: картинка в потоке, height:auto — реальное соотношение сторон файла, ничего не обрезается */
+.natural { overflow: visible; background: transparent; }
+.imgNatural { position: static; inset: auto; width: 100%; height: auto; object-fit: contain; }

@@ -101,8 +101,52 @@ export interface Api {
     createShow(data: ShowInput): Promise<Show>;
     updateShow(id: number, data: ShowInput): Promise<Show>;
     addPerformance(showId: number, data: PerformanceInput): Promise<Performance>;
+    updatePerformance(id: number, data: PerformanceInput): Promise<Performance>;
     deletePerformance(id: number): Promise<{ ok: boolean }>;
+    /** Загрузка файла с устройства (тело запроса = файл). Требует эндпоинт POST /api/admin/media; без него — ApiError 404/405. */
+    uploadMedia(file: File, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<UploadedMedia>;
   };
+}
+
+export interface UploadedMedia {
+  url: string; // /media/<id>.<ext> — этот адрес и сохраняется в спектакле
+  name: string;
+  kind: "image" | "video";
+  content_type: string;
+  size: number;
+}
+
+/** Загрузка через XMLHttpRequest: только он показывает реальный прогресс отправки файла */
+function uploadMediaHttp(file: File, onProgress: (f: number) => void, signal?: AbortSignal): Promise<UploadedMedia> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${config.apiUrl}/api/admin/media`);
+    xhr.setRequestHeader("Accept", "application/json");
+    const initData = getInitData();
+    xhr.setRequestHeader("X-Telegram-Init-Data", initData);
+    if (!initData && config.devTelegramId) xhr.setRequestHeader("X-Dev-Telegram-Id", config.devTelegramId);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onerror = () => reject(new ApiError(0, "Нет связи с сервером. Проверьте интернет и повторите загрузку."));
+    xhr.onabort = () => reject(new ApiError(-1, "Загрузка отменена."));
+    xhr.onload = () => {
+      let body: { detail?: unknown } | UploadedMedia | null = null;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        /* не JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && body && "url" in body) {
+        onProgress(1);
+        resolve(body);
+      } else {
+        const detail = body && "detail" in body ? body.detail : undefined;
+        reject(new ApiError(xhr.status, describeError(xhr.status, detail), body));
+      }
+    };
+    signal?.addEventListener("abort", () => xhr.abort());
+    xhr.send(file);
+  });
 }
 
 const httpApi: Api = {
@@ -142,7 +186,9 @@ const httpApi: Api = {
     updateShow: (id, data) => request<Show>(`/api/admin/shows/${id}`, { method: "PATCH", body: json(data) }),
     addPerformance: (showId, data) =>
       request<Performance>(`/api/admin/shows/${showId}/performances`, { method: "POST", body: json(data) }),
+    updatePerformance: (id, data) => request<Performance>(`/api/admin/performances/${id}`, { method: "PATCH", body: json(data) }),
     deletePerformance: (id) => request<{ ok: boolean }>(`/api/admin/performances/${id}`, { method: "DELETE" }),
+    uploadMedia: uploadMediaHttp,
   },
 };
 
