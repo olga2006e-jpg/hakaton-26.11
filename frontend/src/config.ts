@@ -11,7 +11,13 @@ export const config = {
   useMocks: env.VITE_USE_MOCKS === "true",
   // Необязательно: префикс для афиш с относительным адресом (например, CDN). По умолчанию — корень сайта.
   posterBaseUrl: (env.VITE_POSTER_BASE_URL ?? "").replace(/\/$/, ""),
-  ticketsFallbackUrl:
-    env.VITE_TICKETS_FALLBACK_URL ||
-    "https://widget.afisha.yandex.ru/w/venues/3105?clientKey=9e57245b-13e0-46ba-b269-f3594fa31d03",
+  // Покупка в приложении: выключена, пока backend не подтвердил, что оплаченный заказ можно исполнить
+  purchasingEnabled: env.VITE_PURCHASING_ENABLED === "true",
+  // Проверка заказа на сервере после оплаты: как часто спрашиваем и сколько ждём, прежде чем сказать «ещё обрабатывается»
+  orderPollMs: Number(env.VITE_ORDER_POLL_MS) || 1500,
+  orderVerifyTimeoutMs: Number(env.VITE_ORDER_VERIFY_TIMEOUT_MS) || 30_000,
+  // Тестовые платежи: показываем зрителю, что деньги не списываются и билеты недействительны
+  paymentTestMode: env.VITE_PAYMENT_TEST_MODE === "true",
+  // Только vite dev: локальная тестовая схема зала. import.meta.env.DEV = false в сборке → ветка вырезается
+  devHallFixture: import.meta.env.DEV && env.VITE_DEV_HALL_FIXTURE === "true",
 } as const;

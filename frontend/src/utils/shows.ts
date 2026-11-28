@@ -1,7 +1,6 @@
 // Бизнес-логика витрины: сеансы, категории билетов, бейджи.
 import type { Performance, Show } from "../api/types";
 import { isPast } from "./format";
-import { safeTicketLink } from "./links";
 
 /** Будущие сеансы, отсортированные по дате */
 export function upcoming(performances: Performance[] = []): Performance[] {
@@ -10,9 +9,8 @@ export function upcoming(performances: Performance[] = []): Performance[] {
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
-/** Сеанс можно купить: в продаже, ещё не начался и у него безопасная ссылка на билетную систему */
-export const isBuyable = (p: Performance) =>
-  p.status === "on_sale" && !isPast(p.starts_at) && safeTicketLink(p.ticket_url) !== null;
+/** Сеанс можно купить: в продаже и ещё не начался (прошедшие, отменённые и распроданные кнопки покупки не получают) */
+export const isBuyable = (p: Performance) => p.status === "on_sale" && !isPast(p.starts_at);
 
 export interface Badge {
   text: string;

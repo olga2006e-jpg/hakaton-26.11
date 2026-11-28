@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from "../components/ui/States";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime, formatPrice } from "../utils/format";
 import { isBuyable, upcoming } from "../utils/shows";
+import { config } from "../config";
 import styles from "./pages.module.css";
 
 export default function ShowPage() {
@@ -61,8 +62,12 @@ export default function ShowPage() {
             {selected.min_price != null && <span className="muted">от {formatPrice(selected.min_price)}</span>}
           </div>
         )}
-        <Button block disabled={!selected} onClick={() => navigate(`/booking/${show.id}?perf=${selected!.id}`)}>
-          {selected ? "Выбрать места" : "Нет билетов в продаже"}
+        <Button
+          block
+          disabled={!selected || !config.purchasingEnabled}
+          onClick={() => navigate(`/booking/${show.id}?perf=${selected!.id}`)}
+        >
+          {!selected ? "Нет билетов в продаже" : config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется"}
         </Button>
       </div>
     </div>

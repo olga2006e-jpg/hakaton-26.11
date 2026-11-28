@@ -71,3 +71,84 @@ export interface PerformanceInput {
   max_price: number;
   status: PerformanceStatus;
 }
+
+// ---------- Схема зала, места и покупка (предложенный контракт: docs/BACKEND_PAYMENT_CONTRACT.md) ----------
+// ВАЖНО: идентификаторы мест непрозрачны. Их выдаёт backend/билетная система; по порядку или координатам
+// номера мест и привязку к столам выводить нельзя.
+
+export type Point = [number, number];
+
+export interface HallSeat {
+  id: string;
+  center: Point;
+  /** Подпись места для зрителя (например «Ряд 3, место 5»), если её присылает backend */
+  label?: string | null;
+}
+
+export interface HallTable {
+  id: string;
+  label?: string | null;
+  center: Point;
+  radius_x: number;
+  radius_y: number;
+}
+
+export interface HallSector {
+  id: string;
+  label_ru: string;
+  kind?: string;
+  tables: HallTable[];
+  seats: HallSeat[];
+}
+
+/** Геометрия зала конкретного сеанса (статичная, без цен и занятости). У разных сеансов может быть разная. */
+export interface HallLayout {
+  schema_version: number;
+  stage: { label_ru: string; label_position: Point };
+  exit?: { label_ru: string; label_position: Point } | null;
+  obstacles: { polygon: Point[] }[];
+  sectors: HallSector[];
+}
+
+export type SeatStatus = "free" | "taken" | "held";
+
+/** Живая доступность и авторитетные цены (меняются, запрашиваются отдельно от геометрии) */
+export interface SeatInventory {
+  currency: string; // "RUB"
+  seats: Record<string, { status: SeatStatus; price_minor: number }>; // цена в минимальных единицах (копейки)
+}
+
+export type OrderStatusValue =
+  | "awaiting_payment"
+  | "paid_pending_fulfilment"
+  | "confirmed"
+  | "cancelled"
+  | "expired"
+  | "failed";
+
+export interface CheckoutOrder {
+  order_id: string;
+  status: OrderStatusValue;
+  expires_at: string; // до какого времени удерживаются места
+  currency: string;
+  total_minor: number; // итог считает backend
+  invoice_url: string; // ссылка из Bot API createInvoiceLink — только от backend
+  test_mode?: boolean;
+}
+
+export interface OrderTicket {
+  id: string;
+  seat_id: string;
+  seat_label?: string | null;
+  price_minor: number;
+}
+
+export interface OrderStatus {
+  order_id: string;
+  status: OrderStatusValue;
+  currency: string;
+  total_minor: number;
+  expires_at?: string | null;
+  test_mode?: boolean;
+  tickets?: OrderTicket[];
+}

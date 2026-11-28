@@ -1,11 +1,27 @@
 import { config } from "../config";
 import { getInitData } from "../telegram/webapp";
 import { mockApi } from "./mocks";
-import type { Me, Performance, PerformanceInput, Show, ShowInput, ShowWithPerformances } from "./types";
+import type {
+  CheckoutOrder,
+  HallLayout,
+  Me,
+  OrderStatus,
+  Performance,
+  PerformanceInput,
+  SeatInventory,
+  Show,
+  ShowInput,
+  ShowWithPerformances,
+} from "./types";
 
 /** Ошибка API с HTTP-статусом (0 = нет сети) */
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+    /** Разобранное тело ответа (например, список занятых мест при 409) */
+    public body?: unknown,
+  ) {
     super(message);
   }
 }
@@ -33,7 +49,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const body = await res.json().catch(() => null);
     const detail = body?.detail;
     const message = typeof detail === "string" ? detail : `Ошибка сервера (${res.status})`;
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, body);
   }
   return res.json() as Promise<T>;
 }
@@ -45,6 +61,16 @@ export interface Api {
   getShows(): Promise<Show[]>;
   getShow(id: number): Promise<ShowWithPerformances>;
   authTelegram(): Promise<Me>;
+  /** Покупка в приложении (контракт предложен backend-команде; до его реализации эти методы вернут 404 → «покупка недоступна») */
+  purchase: {
+    /** Геометрия зала сеанса; null — схемы для этого сеанса нет */
+    getHall(perfId: number): Promise<HallLayout | null>;
+    getSeats(perfId: number): Promise<SeatInventory>;
+    /** Создаёт заказ, удерживает места и возвращает invoice_url. Сумму считает только backend. */
+    createOrder(perfId: number, seatIds: string[], idempotencyKey: string): Promise<CheckoutOrder>;
+    getOrder(orderId: string): Promise<OrderStatus>;
+    cancelOrder(orderId: string): Promise<void>;
+  };
   admin: {
     getShows(): Promise<ShowWithPerformances[]>;
     createShow(data: ShowInput): Promise<Show>;
@@ -62,6 +88,27 @@ const httpApi: Api = {
       method: "POST",
       body: json({ init_data: getInitData(), dev_telegram_id: Number(config.devTelegramId) || 0 }),
     }),
+  purchase: {
+    getHall: async (perfId) => {
+      try {
+        return await request<HallLayout>(`/api/performances/${perfId}/hall`);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }
+    },
+    getSeats: (perfId) => request<SeatInventory>(`/api/performances/${perfId}/seats`),
+    createOrder: (perfId, seatIds, idempotencyKey) =>
+      request<CheckoutOrder>(`/api/performances/${perfId}/orders`, {
+        method: "POST",
+        // Суммы и цены клиент НЕ отправляет: их определяет backend по своим данным
+        body: json({ seat_ids: seatIds, idempotency_key: idempotencyKey }),
+      }),
+    getOrder: (orderId) => request<OrderStatus>(`/api/orders/${encodeURIComponent(orderId)}`),
+    cancelOrder: async (orderId) => {
+      await request<unknown>(`/api/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST" });
+    },
+  },
   admin: {
     getShows: () => request<ShowWithPerformances[]>("/api/admin/shows"),
     createShow: (data) => request<Show>("/api/admin/shows", { method: "POST", body: json(data) }),
@@ -72,5 +119,19 @@ const httpApi: Api = {
   },
 };
 
-// VITE_USE_MOCKS=true → работаем без backend на демо-данных
-export const api: Api = config.useMocks ? mockApi : httpApi;
+// VITE_USE_MOCKS=true → афиша работает без backend на тестовых данных; покупка в этом режиме недоступна
+const baseApi: Api = config.useMocks ? mockApi : httpApi;
+
+// Только vite dev (VITE_DEV_HALL_FIXTURE=true): схема зала и места из локального файла, чтобы можно было
+// посмотреть интерфейс без backend. Создание заказов с тестовыми местами запрещено.
+export const api: Api = config.devHallFixture
+  ? {
+      ...baseApi,
+      purchase: {
+        ...baseApi.purchase,
+        getHall: async () => (await import("../dev/hallFixture")).fixtureLayout(),
+        getSeats: async () => (await import("../dev/hallFixture")).fixtureInventory(),
+        createOrder: async () => { throw new ApiError(503, "Покупка билетов пока недоступна."); },
+      },
+    }
+  : baseApi;

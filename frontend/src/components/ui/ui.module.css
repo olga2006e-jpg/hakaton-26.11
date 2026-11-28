@@ -13,6 +13,7 @@
   font-weight: 400;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  word-spacing: 0.25em; /* пробел у Onder узкий: однобуквенные слова («К афише») иначе слипаются */
   transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
   user-select: none;
   line-height: var(--lh-display); /* у Onder очень высокие заглавные: в две строки они иначе касаются */

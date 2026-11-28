@@ -144,3 +144,36 @@
 .limit:empty { display: none; }
 .seatList { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .seatList li { display: flex; justify-content: space-between; gap: 12px; }
+
+/* ---------- Схема зала и покупка ---------- */
+.priceFilters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px calc(var(--page-x) * -1) 10px; padding: 2px var(--page-x); }
+.priceFilters::-webkit-scrollbar { display: none; }
+.priceChip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface);
+}
+.priceChip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.priceDot { width: 10px; height: 10px; border-radius: 50%; }
+.hallWrap, .priceFilters { --tier-0: #3f7fb0; --tier-1: #2f9a8a; --tier-2: #b8861b; --tier-3: #d0602a; --tier-4: #ad283c; }
+:global([data-theme="dark"]) .priceFilters { --tier-0: #6fa8d8; --tier-1: #56c2b0; --tier-2: #e0aa45; --tier-3: #f08a58; --tier-4: #ee7285; }
+.seatInfo { margin-top: 10px; min-height: 22px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.pickedChips { list-style: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; padding-bottom: 2px; }
+.pickedChips::-webkit-scrollbar { display: none; }
+.pickedChips button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--surface); }
+.problem { color: var(--accent-ink); }
+.done { text-align: center; padding: 28px 16px; border: 1px solid var(--line); background: var(--surface); }
+.doneIcon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--success); color: #fff; margin-bottom: 14px; }
+.done h2 { margin-bottom: 8px; }
+.done p { color: var(--muted); margin-bottom: 14px; }
+.doneTotal { font-weight: 700; color: var(--text) !important; }
+.testNote { font-size: 13px; color: var(--accent-ink) !important; }

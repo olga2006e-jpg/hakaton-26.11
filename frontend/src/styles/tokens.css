@@ -38,7 +38,6 @@
   --radius-pill: 999px;
   --tap: 48px; /* минимальная зона нажатия для пальца */
   --page-x: 16px;
-  --nav-h: 62px;
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
   --viewport-h: var(--tg-viewport-stable-height, 100vh);
 

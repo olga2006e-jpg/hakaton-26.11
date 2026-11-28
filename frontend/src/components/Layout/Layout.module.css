@@ -7,9 +7,3 @@
 .main {
   flex: 1;
 }
-
-/* Отступ снизу под фиксированную нижнюю панель */
-.withNav {
-  flex: 1;
-  padding-bottom: calc(var(--nav-h) + var(--safe-bottom));
-}

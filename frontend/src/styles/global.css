@@ -92,7 +92,7 @@ button { cursor: pointer; background: none; border: none; }
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: 16px var(--page-x) 24px;
+  padding: 16px var(--page-x) calc(24px + var(--safe-bottom));
 }
 
 .section {

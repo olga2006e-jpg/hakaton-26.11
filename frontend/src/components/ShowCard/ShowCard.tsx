@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import type { Show } from "../../api/types";
 import { formatDayMonth, formatDuration, formatPrice, formatTime, formatWeekday } from "../../utils/format";
+import { config } from "../../config";
 import { showBadges } from "../../utils/shows";
 import Poster from "../Poster/Poster";
 import Badges from "../ui/Badges";
@@ -10,7 +11,7 @@ import styles from "./ShowCard.module.css";
 
 /**
  * Компактная карточка афиши: слева постер 3:4, справа название, дата, жанр и кнопка покупки.
- * Клик по постеру/названию → страница спектакля; кнопка → сразу выбор мест.
+ * Клик по постеру/названию → страница спектакля; кнопка → сразу выбор мест (пока покупка не включена — страница спектакля).
  */
 export default function ShowCard({ show }: { show: Show }) {
   const navigate = useNavigate();
@@ -39,9 +40,13 @@ export default function ShowCard({ show }: { show: Show }) {
           size="sm"
           className={styles.buy}
           disabled={!hasTickets}
-          onClick={() => navigate(`/booking/${show.id}`)}
+          onClick={() => navigate(config.purchasingEnabled ? `/booking/${show.id}` : `/show/${show.id}`)}
         >
-          {hasTickets ? `Билеты от ${formatPrice(show.price_from!)}` : "Скоро в продаже"}
+          {hasTickets
+            ? config.purchasingEnabled
+              ? `Билеты от ${formatPrice(show.price_from!)}`
+              : `Подробнее · от ${formatPrice(show.price_from!)}`
+            : "Скоро в продаже"}
         </Button>
       </div>
     </article>

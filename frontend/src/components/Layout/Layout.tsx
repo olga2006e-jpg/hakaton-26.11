@@ -2,12 +2,8 @@ import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { backButton } from "../../telegram/webapp";
 import BackButton from "../BackButton/BackButton";
-import BottomNav from "../BottomNav/BottomNav";
 import { BackProvider, useBack } from "./BackContext";
 import styles from "./Layout.module.css";
-
-// Корневые экраны = вкладки нижней панели (на них показываем нижнюю навигацию)
-const TAB_ROOTS = ["/", "/about", "/tickets"];
 
 export default function Layout() {
   return (
@@ -19,7 +15,6 @@ export default function Layout() {
 
 function Shell() {
   const { pathname } = useLocation();
-  const isRoot = TAB_ROOTS.includes(pathname);
   const { canGoBack, goBack } = useBack();
 
   // Системная кнопка «Назад» Telegram и видимая кнопка вызывают один и тот же goBack.
@@ -42,10 +37,9 @@ function Shell() {
   return (
     <div className={styles.app}>
       <BackButton />
-      <main className={isRoot ? styles.withNav : styles.main}>
+      <main className={styles.main}>
         <Outlet /> {/* сюда react-router подставляет текущую страницу */}
       </main>
-      {isRoot && <BottomNav />}
     </div>
   );
 }

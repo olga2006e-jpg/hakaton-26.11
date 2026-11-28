@@ -1,17 +1,13 @@
 /**
  * Карта «родителей» экранов. Именно сюда ведёт «Назад», если нельзя безопасно
  * вернуться по истории (deep link, перезагрузка, пришли с вкладки).
- *   /payment/:id → /booking/:id → /show/:id → /
- *   /admin, неизвестные адреса → /
- * Корневые экраны (афиша и вкладки нижней панели /about, /tickets) родителя не имеют: «Назад» там скрыта,
- * чтобы не зациклиться и не выйти из приложения.
+ *   /booking/:id → /show/:id → /
+ *   /about, /tickets, /admin, неизвестные адреса → /
+ * Корневой экран один — афиша (/): родителя нет, «Назад» там скрыта, чтобы не зациклиться и не выйти из приложения.
  */
-const ROOTS = ["about", "tickets"];
-
 export function parentOf(pathname: string): string | null {
   const [, section, id] = pathname.split("/"); // "/booking/5" → ["", "booking", "5"]
-  if (!section || ROOTS.includes(section)) return null;
-  if (section === "payment" && id) return `/booking/${id}`;
+  if (!section) return null;
   if (section === "booking" && id) return `/show/${id}`;
   return "/";
 }

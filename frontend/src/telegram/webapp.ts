@@ -22,7 +22,7 @@ interface TgBackButton {
 }
 
 interface TgMainButton {
-  setParams(params: { text?: string; is_visible?: boolean; is_active?: boolean }): void;
+  setParams(params: { text?: string; is_visible?: boolean; is_active?: boolean; is_progress_visible?: boolean }): void;
   show(): void;
   hide(): void;
   onClick(cb: () => void): void;
@@ -44,6 +44,7 @@ export interface TgWebApp {
   disableVerticalSwipes?(): void;
   openLink(url: string, options?: { try_instant_view?: boolean }): void;
   openTelegramLink(url: string): void;
+  openInvoice?(url: string, callback?: (status: string) => void): void;
   showConfirm?(message: string, callback?: (ok: boolean) => void): void;
   onEvent(event: string, cb: () => void): void;
   offEvent(event: string, cb: () => void): void;
@@ -188,21 +189,72 @@ export const backButton = {
 /**
  * Нативная главная кнопка Telegram (MainButton) — основное действие экрана.
  * Возвращает false, если её нет (обычный браузер, старый клиент): тогда экран рисует свою кнопку.
- * Это НЕ платёж: по нажатию мы только вызываем переданную функцию (у нас — openLink на внешний сайт).
+ * Сама по себе кнопка ничего не оплачивает: по нажатию вызывается переданная функция.
  */
 export const mainButton = {
   available: () => supports("6.0") && !!getWebApp()?.MainButton,
-  show(text: string, onClick: () => void): boolean {
+  /** Показать кнопку и повесить обработчик (ровно один) */
+  show(onClick: () => void): boolean {
     const mb = getWebApp()?.MainButton;
     if (!mb || !supports("6.0")) return false;
-    mb.setParams({ text: text.toUpperCase(), is_visible: true, is_active: true });
     mb.onClick(onClick);
+    mb.show();
     return true;
+  },
+  /** Текст и состояние: active=false — серая, progress=true — крутится индикатор (идёт запрос/оплата) */
+  set(state: { text: string; active: boolean; progress: boolean }) {
+    const mb = getWebApp()?.MainButton;
+    if (!mb || !supports("6.0")) return;
+    mb.setParams({ text: state.text.toUpperCase(), is_active: state.active, is_progress_visible: state.progress });
   },
   hide(onClick?: () => void) {
     const mb = getWebApp()?.MainButton;
     if (!mb || !supports("6.0")) return;
     if (onClick) mb.offClick(onClick);
+    mb.setParams({ is_progress_visible: false });
     mb.hide();
   },
 };
+
+export type InvoiceResult = "paid" | "cancelled" | "failed" | "pending";
+
+/** Платёжная ссылка Telegram — только https://t.me/$… или https://t.me/invoice/… (это то, что возвращает createInvoiceLink) */
+export function isInvoiceUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && u.hostname === "t.me" && /^\/(\$[\w-]+|invoice\/[\w-]+)\/?$/.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** Платежи через openInvoice поддерживает Bot API 6.1+ и только внутри клиента Telegram */
+export function invoicesSupported(): boolean {
+  return supports("6.1") && typeof getWebApp()?.openInvoice === "function";
+}
+
+/**
+ * Открывает нативное окно оплаты Telegram для invoice-ссылки от нашего backend.
+ * Итог приходит и в callback, и в событие invoiceClosed — берём первый, второй игнорируем.
+ * ВАЖНО: "paid" — лишь сообщение клиента. Выдавать билет можно только после проверки заказа на сервере.
+ * Обычные ссылки (в том числе ссылки на сайты продаж) сюда не передаются: это проверяется.
+ */
+export function openInvoice(url: string): Promise<InvoiceResult> {
+  const tg = getWebApp();
+  if (!isInvoiceUrl(url)) return Promise.reject(new Error("invalid-invoice-url"));
+  if (!tg || !invoicesSupported()) return Promise.reject(new Error("invoice-unsupported"));
+  return new Promise<InvoiceResult>((resolve) => {
+    let done = false;
+    const finish = (status: string) => {
+      if (done) return;
+      done = true;
+      tg.offEvent("invoiceClosed", onClosed as never);
+      resolve(status === "paid" || status === "cancelled" || status === "pending" ? status : "failed");
+    };
+    const onClosed = (e?: { url?: string; status?: string }) => {
+      if (!e || e.url === url) finish(e?.status ?? "failed");
+    };
+    tg.onEvent("invoiceClosed", onClosed as never);
+    tg.openInvoice!(url, finish);
+  });
+}

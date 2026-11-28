@@ -1,0 +1,1499 @@
+{
+  "schema_version": 1,
+  "purpose": "Static layout reference and isolated UI fixture only. No official seat identifiers, real-time inventory or authorized prices. Never use to sell tickets. Coordinates and labels derived from one saved HTML snapshot; some seat categories may not be visible. Synthetic IDs are local only. Do not infer seat numbers or table associations from ordering.",
+  "coordinate_system": "SVG source units, y increases downwards; fit to content; map root pan/zoom removed",
+  "stage": {
+    "label_ru": "СЦЕНА",
+    "label_position": [
+      274,
+      -18
+    ]
+  },
+  "exit": {
+    "label_ru": "Выход",
+    "label_position": [
+      395,
+      483
+    ]
+  },
+  "obstacles": [
+    {
+      "polygon": [
+        [
+          234.0,
+          10.0
+        ],
+        [
+          363.0,
+          10.0
+        ],
+        [
+          363.0,
+          160.0
+        ],
+        [
+          234.0,
+          160.0
+        ],
+        [
+          234.0,
+          10.0
+        ]
+      ]
+    },
+    {
+      "polygon": [
+        [
+          48.0,
+          -72.0
+        ],
+        [
+          548.0,
+          -72.0
+        ],
+        [
+          548.0,
+          28.0
+        ],
+        [
+          48.0,
+          28.0
+        ],
+        [
+          48.0,
+          -72.0
+        ]
+      ]
+    }
+  ],
+  "price_tiers_reference_rub": [
+    6000,
+    7000,
+    8000,
+    10000,
+    12000
+  ],
+  "sectors": [
+    {
+      "id": "zone-01",
+      "label_ru": "Первый ряд (левая)",
+      "kind": "tables",
+      "transform": {
+        "x": 200.0,
+        "y": 29.0,
+        "rotation_deg": 90.0
+      },
+      "tables": [
+        {
+          "id": "table-01-01",
+          "label": "3",
+          "center": [
+            181.0,
+            67.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-01-02",
+          "label": "2",
+          "center": [
+            181.0,
+            107.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-01-03",
+          "label": "1",
+          "center": [
+            181.0,
+            148.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-01-01",
+          "center": [
+            175.0,
+            119.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-01-02",
+          "center": [
+            175.0,
+            95.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-01-03",
+          "center": [
+            174.0,
+            79.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-01-04",
+          "center": [
+            174.0,
+            55.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-01-05",
+          "center": [
+            174.0,
+            159.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-01-06",
+          "center": [
+            174.0,
+            135.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": 15.419872283935547,
+        "y": 7.25,
+        "width": 125.16024780273438,
+        "height": 29.330127716064453
+      }
+    },
+    {
+      "id": "zone-02",
+      "label_ru": "Второй ряд (левая)",
+      "kind": "tables",
+      "transform": {
+        "x": 112.0,
+        "y": 0.0,
+        "rotation_deg": 90.0
+      },
+      "tables": [
+        {
+          "id": "table-02-01",
+          "label": "4",
+          "center": [
+            112.0,
+            68.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-02-02",
+          "label": "3",
+          "center": [
+            112.0,
+            107.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-02-03",
+          "label": "2",
+          "center": [
+            112.0,
+            147.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-02-04",
+          "label": "1",
+          "center": [
+            112.0,
+            189.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-02-01",
+          "center": [
+            105.0,
+            80.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-02-02",
+          "center": [
+            105.0,
+            56.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-02-03",
+          "center": [
+            105.0,
+            119.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-02-04",
+          "center": [
+            105.0,
+            95.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-02-05",
+          "center": [
+            106.0,
+            159.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-02-06",
+          "center": [
+            106.0,
+            135.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-02-07",
+          "center": [
+            105.0,
+            201.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-02-08",
+          "center": [
+            105.0,
+            177.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": true
+        }
+      ],
+      "local_bounds": {
+        "x": 45.41987228393555,
+        "y": -11.75,
+        "width": 162.6099395751953,
+        "height": 29.330127716064453
+      }
+    },
+    {
+      "id": "zone-03",
+      "label_ru": "Четвертый ряд (левая)",
+      "kind": "rows",
+      "transform": {
+        "x": 0.0,
+        "y": 269.0,
+        "rotation_deg": -90.0
+      },
+      "tables": [],
+      "seats": [
+        {
+          "id": "seat-03-01",
+          "center": [
+            5.0,
+            264.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-02",
+          "center": [
+            5.0,
+            243.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-03",
+          "center": [
+            5.0,
+            222.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-04",
+          "center": [
+            5.0,
+            201.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-05",
+          "center": [
+            5.0,
+            180.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-06",
+          "center": [
+            5.0,
+            159.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-07",
+          "center": [
+            5.0,
+            138.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-08",
+          "center": [
+            5.0,
+            117.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-03-09",
+          "center": [
+            5.0,
+            96.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-03-10",
+          "center": [
+            5.0,
+            75.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-03-11",
+          "center": [
+            5.0,
+            54.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": -0.75,
+        "y": -3.75,
+        "width": 224.5,
+        "height": 17.5
+      }
+    },
+    {
+      "id": "zone-04",
+      "label_ru": "Первый ряд (правая)",
+      "kind": "tables",
+      "transform": {
+        "x": 402.0,
+        "y": 28.0,
+        "rotation_deg": 90.0
+      },
+      "tables": [
+        {
+          "id": "table-04-01",
+          "label": "2",
+          "center": [
+            383.0,
+            106.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-04-02",
+          "label": "1",
+          "center": [
+            383.0,
+            66.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-04-03",
+          "label": "3",
+          "center": [
+            383.0,
+            147.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-04-01",
+          "center": [
+            390.0,
+            78.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-04-02",
+          "center": [
+            390.0,
+            54.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-04-03",
+          "center": [
+            389.0,
+            118.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-04-04",
+          "center": [
+            389.0,
+            94.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-04-05",
+          "center": [
+            390.0,
+            158.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-04-06",
+          "center": [
+            390.0,
+            134.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": 15.419872283935547,
+        "y": 1.419872760772705,
+        "width": 125.16024780273438,
+        "height": 29.330127716064453
+      }
+    },
+    {
+      "id": "zone-05",
+      "label_ru": "Второй ряд (правая)",
+      "kind": "tables",
+      "transform": {
+        "x": 470.0,
+        "y": 25.0,
+        "rotation_deg": 90.0
+      },
+      "tables": [
+        {
+          "id": "table-05-01",
+          "label": "2",
+          "center": [
+            451.0,
+            103.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-05-02",
+          "label": "1",
+          "center": [
+            451.0,
+            63.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-05-03",
+          "label": "3",
+          "center": [
+            451.0,
+            144.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-05-01",
+          "center": [
+            458.0,
+            75.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-05-02",
+          "center": [
+            458.0,
+            51.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-05-03",
+          "center": [
+            457.0,
+            115.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-05-04",
+          "center": [
+            457.0,
+            91.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-05-05",
+          "center": [
+            458.0,
+            155.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-05-06",
+          "center": [
+            458.0,
+            131.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": 15.419872283935547,
+        "y": 1.419872760772705,
+        "width": 125.16024780273438,
+        "height": 29.330127716064453
+      }
+    },
+    {
+      "id": "zone-06",
+      "label_ru": "Второй ряд (правая)",
+      "kind": "rows",
+      "transform": {
+        "x": 468.0,
+        "y": 194.0,
+        "rotation_deg": 90.0
+      },
+      "tables": [],
+      "seats": [
+        {
+          "id": "seat-06-01",
+          "center": [
+            463.0,
+            199.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-06-02",
+          "center": [
+            463.0,
+            216.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        }
+      ],
+      "local_bounds": {
+        "x": -0.75,
+        "y": -1.382504940032959,
+        "width": 28.5,
+        "height": 12.765000343322754
+      }
+    },
+    {
+      "id": "zone-07",
+      "label_ru": "Третий ряд (правая)",
+      "kind": "rows",
+      "transform": {
+        "x": 519.0,
+        "y": 49.0,
+        "rotation_deg": 90.0
+      },
+      "tables": [],
+      "seats": [
+        {
+          "id": "seat-07-01",
+          "center": [
+            514.0,
+            54.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-07-02",
+          "center": [
+            514.0,
+            75.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-07-03",
+          "center": [
+            514.0,
+            96.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-07-04",
+          "center": [
+            514.0,
+            117.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-07-05",
+          "center": [
+            514.0,
+            138.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-07-06",
+          "center": [
+            514.0,
+            159.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-07-07",
+          "center": [
+            514.0,
+            180.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-07-08",
+          "center": [
+            514.0,
+            201.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-07-09",
+          "center": [
+            514.0,
+            222.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": -0.75,
+        "y": -3.75,
+        "width": 182.5,
+        "height": 17.5
+      }
+    },
+    {
+      "id": "zone-08",
+      "label_ru": "Первый ряд (центр)",
+      "kind": "tables",
+      "transform": {
+        "x": 135.0,
+        "y": 228.0,
+        "rotation_deg": 0.0
+      },
+      "tables": [
+        {
+          "id": "table-08-01",
+          "label": "2",
+          "center": [
+            282.0,
+            228.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-08-02",
+          "label": "1",
+          "center": [
+            324.0,
+            228.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-08-01",
+          "center": [
+            294.0,
+            234.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-08-02",
+          "center": [
+            270.0,
+            234.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-08-03",
+          "center": [
+            336.0,
+            235.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-08-04",
+          "center": [
+            312.0,
+            235.0
+          ],
+          "reference_price_rub": 12000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": 127.97018432617188,
+        "y": -11.75,
+        "width": 83.60993957519531,
+        "height": 29.330127716064453
+      }
+    },
+    {
+      "id": "zone-09",
+      "label_ru": "Второй ряд (центр)",
+      "kind": "tables",
+      "transform": {
+        "x": 227.0,
+        "y": 278.0,
+        "rotation_deg": 0.0
+      },
+      "tables": [
+        {
+          "id": "table-09-01",
+          "label": "3",
+          "center": [
+            265.0,
+            297.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-09-02",
+          "label": "2",
+          "center": [
+            305.0,
+            297.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-09-03",
+          "label": "1",
+          "center": [
+            346.0,
+            297.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-09-01",
+          "center": [
+            317.0,
+            303.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-09-02",
+          "center": [
+            293.0,
+            303.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-09-03",
+          "center": [
+            277.0,
+            304.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-09-04",
+          "center": [
+            253.0,
+            304.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-09-05",
+          "center": [
+            357.0,
+            304.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-09-06",
+          "center": [
+            333.0,
+            304.0
+          ],
+          "reference_price_rub": 10000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": 15.419872283935547,
+        "y": 7.25,
+        "width": 125.16024780273438,
+        "height": 29.330127716064453
+      }
+    },
+    {
+      "id": "zone-10",
+      "label_ru": "Третий ряд (центр)",
+      "kind": "tables",
+      "transform": {
+        "x": 226.0,
+        "y": 347.0,
+        "rotation_deg": 0.0
+      },
+      "tables": [
+        {
+          "id": "table-10-01",
+          "label": "3",
+          "center": [
+            264.0,
+            366.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-10-02",
+          "label": "2",
+          "center": [
+            304.0,
+            366.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-10-03",
+          "label": "1",
+          "center": [
+            345.0,
+            366.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-10-01",
+          "center": [
+            316.0,
+            372.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-10-02",
+          "center": [
+            292.0,
+            372.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-10-03",
+          "center": [
+            276.0,
+            373.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-10-04",
+          "center": [
+            252.0,
+            373.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-10-05",
+          "center": [
+            356.0,
+            373.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-10-06",
+          "center": [
+            332.0,
+            373.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": true
+        }
+      ],
+      "local_bounds": {
+        "x": 18.970184326171875,
+        "y": 7.25,
+        "width": 118.05963134765625,
+        "height": 25.548303604125977
+      }
+    },
+    {
+      "id": "zone-11",
+      "label_ru": "Четвертый ряд (центр)",
+      "kind": "tables",
+      "transform": {
+        "x": 231.0,
+        "y": 412.0,
+        "rotation_deg": 0.0
+      },
+      "tables": [
+        {
+          "id": "table-11-01",
+          "label": "3",
+          "center": [
+            268.0,
+            437.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-11-02",
+          "label": "2",
+          "center": [
+            308.0,
+            436.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-11-03",
+          "label": "1",
+          "center": [
+            349.0,
+            436.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-11-04",
+          "label": "4",
+          "center": [
+            228.0,
+            436.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-11-05",
+          "label": "5",
+          "center": [
+            190.0,
+            436.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-11-01",
+          "center": [
+            202.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-11-02",
+          "center": [
+            178.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-11-03",
+          "center": [
+            240.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-11-04",
+          "center": [
+            217.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-11-05",
+          "center": [
+            320.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-11-06",
+          "center": [
+            296.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-11-07",
+          "center": [
+            361.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-11-08",
+          "center": [
+            337.0,
+            443.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-11-09",
+          "center": [
+            280.0,
+            444.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": true
+        },
+        {
+          "id": "seat-11-10",
+          "center": [
+            256.0,
+            444.0
+          ],
+          "reference_price_rub": 7000,
+          "reference_unavailable": true
+        }
+      ],
+      "local_bounds": {
+        "x": -63.58012771606445,
+        "y": 12.25,
+        "width": 200.6099395751953,
+        "height": 29.330127716064453
+      }
+    },
+    {
+      "id": "zone-12",
+      "label_ru": "Пятый ряд (центр)",
+      "kind": "rows",
+      "transform": {
+        "x": 147.0,
+        "y": 475.0,
+        "rotation_deg": 0.0
+      },
+      "tables": [],
+      "seats": [
+        {
+          "id": "seat-12-01",
+          "center": [
+            215.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-02",
+          "center": [
+            194.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-03",
+          "center": [
+            173.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-04",
+          "center": [
+            152.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-05",
+          "center": [
+            362.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-06",
+          "center": [
+            341.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-07",
+          "center": [
+            320.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-08",
+          "center": [
+            299.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-09",
+          "center": [
+            278.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-10",
+          "center": [
+            257.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-12-11",
+          "center": [
+            236.0,
+            480.0
+          ],
+          "reference_price_rub": 6000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": -3.75,
+        "y": -3.75,
+        "width": 227.5,
+        "height": 17.5
+      }
+    },
+    {
+      "id": "zone-13",
+      "label_ru": "Третий ряд (левая)",
+      "kind": "tables",
+      "transform": {
+        "x": 39.0,
+        "y": 34.0,
+        "rotation_deg": 90.0
+      },
+      "tables": [
+        {
+          "id": "table-13-01",
+          "label": "4",
+          "center": [
+            39.0,
+            102.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-13-02",
+          "label": "3",
+          "center": [
+            39.0,
+            141.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-13-03",
+          "label": "2",
+          "center": [
+            39.0,
+            181.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-13-04",
+          "label": "1",
+          "center": [
+            39.0,
+            223.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        },
+        {
+          "id": "table-13-05",
+          "label": "5",
+          "center": [
+            36.0,
+            67.0
+          ],
+          "radius_x": 8.0,
+          "radius_y": 8.0
+        }
+      ],
+      "seats": [
+        {
+          "id": "seat-13-01",
+          "center": [
+            28.0,
+            79.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-02",
+          "center": [
+            28.0,
+            55.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-03",
+          "center": [
+            32.0,
+            114.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-04",
+          "center": [
+            32.0,
+            90.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-05",
+          "center": [
+            32.0,
+            153.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-06",
+          "center": [
+            32.0,
+            129.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-07",
+          "center": [
+            33.0,
+            193.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-08",
+          "center": [
+            33.0,
+            169.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-09",
+          "center": [
+            32.0,
+            235.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        },
+        {
+          "id": "seat-13-10",
+          "center": [
+            32.0,
+            211.0
+          ],
+          "reference_price_rub": 8000,
+          "reference_unavailable": false
+        }
+      ],
+      "local_bounds": {
+        "x": 10.419873237609863,
+        "y": -11.75,
+        "width": 201.16024780273438,
+        "height": 33.33012771606445
+      }
+    }
+  ]
+}

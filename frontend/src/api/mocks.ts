@@ -145,6 +145,14 @@ export const mockApi: Api = {
     const s = shows.find((x) => x.id === id && x.is_active);
     return s ? wait(withPerfs(s)) : Promise.reject(new Error("Спектакль не найден"));
   },
+  purchase: {
+    // В режиме без backend покупки нет: все методы честно сообщают, что сервис недоступен
+    getHall: () => Promise.resolve(null),
+    getSeats: () => Promise.reject(new Error("Покупка недоступна")),
+    createOrder: () => Promise.reject(new Error("Покупка недоступна")),
+    getOrder: () => Promise.reject(new Error("Покупка недоступна")),
+    cancelOrder: () => Promise.resolve(),
+  },
   authTelegram: () => wait({ telegram_id: 111111, first_name: "Демо", username: "demo", is_admin: true }),
   admin: {
     getShows: () => wait(shows.map(withPerfs)),
