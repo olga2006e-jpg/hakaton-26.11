@@ -1,0 +1,12 @@
+.git
+**/.env
+**/.env.*
+**/node_modules
+**/__pycache__
+backend/venv*
+backend/data
+frontend/dist
+frontend/public/fonts
+frontend/public/posters
+*.db
+*.sqlite3
