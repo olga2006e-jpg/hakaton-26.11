@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import type { ShowInput, ShowWithPerformances } from "../../api/types";
@@ -8,6 +8,7 @@ import Icon from "../../components/ui/Icon";
 import PageHeader from "../../components/ui/PageHeader";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { useAsync } from "../../hooks/useAsync";
+import { confirmLeave } from "../../hooks/useUnsavedGuard";
 import { haptic } from "../../telegram/webapp";
 import { formatDateTime } from "../../utils/format";
 import { copyText, showDeepLink } from "../../utils/links";
@@ -47,12 +48,25 @@ export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("shows");
   const [sessionsShow, setSessionsShow] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const dirty = useRef(false); // в открытой форме есть несохранённые изменения
+  const setDirty = (v: boolean) => {
+    dirty.current = v;
+  };
+  const goTab = async (t: Tab) => {
+    if (t === tab) return;
+    if (!(await confirmLeave(dirty.current))) return;
+    setDirty(false);
+    haptic.selection();
+    setTab(t);
+  };
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
   // Форма создания/редактирования — это не отдельный адрес: «Назад» возвращает к списку, а не уводит из кабинета
   useBackOverride(
     view.mode !== "list"
-      ? () => {
+      ? async () => {
+          if (!(await confirmLeave(dirty.current))) return;
+          setDirty(false);
           setView({ mode: "list" });
           setMessage(null);
         }
@@ -103,7 +117,7 @@ export default function AdminPage() {
   const list: ShowWithPerformances[] = shows.data ?? [];
   const editing = view.mode === "edit" ? list.find((s) => s.id === view.id) : undefined;
 
-  const save = async (data: ShowInput) => {
+  const save = async (data: ShowInput): Promise<boolean> => {
     setSaving(true);
     try {
       if (view.mode === "edit") {
@@ -112,11 +126,14 @@ export default function AdminPage() {
       } else {
         const created = await api.admin.createShow(data);
         notify("Спектакль создан. Теперь добавьте сеансы.", "ok");
+        setDirty(false);
         setView({ mode: "edit", id: created.id }); // сразу к сеансам
       }
       shows.reload();
+      return true;
     } catch (err) {
       notify((err as Error).message, "error");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -150,7 +167,9 @@ export default function AdminPage() {
 
   // ---------- Создание / редактирование спектакля ----------
   if (view.mode !== "list") {
-    const back = () => {
+    const back = async () => {
+      if (!(await confirmLeave(dirty.current))) return;
+      setDirty(false);
       setView({ mode: "list" });
       setMessage(null);
     };
@@ -171,6 +190,7 @@ export default function AdminPage() {
           submitLabel={editing ? "Сохранить" : "Создать спектакль"}
           saving={saving}
           onSubmit={save}
+          onDirtyChange={setDirty}
           onCancel={back}
           openGroup={view.mode === "edit" ? view.group ?? "basic" : "basic"}
           onSessions={
@@ -195,12 +215,12 @@ export default function AdminPage() {
           <Icon name="eye" size={18} /> Просмотр приложения
         </button>
       </div>
-      <PageHeader title="Кабинет" subtitle={`Здравствуйте, ${auth.data?.first_name}! Изменения сразу видны зрителям.`} />
+      <PageHeader title="Кабинет" subtitle={`${auth.data?.first_name ? `Здравствуйте, ${auth.data.first_name}!` : "Здравствуйте!"} Изменения сразу видны зрителям.`} />
       {banner}
 
       <div className={styles.tabs} role="tablist" aria-label="Разделы кабинета">
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`${styles.tab} ${tab === t.id ? styles.tabActive : ""}`} onClick={() => { haptic.selection(); setTab(t.id); }} data-testid={`tab-${t.id}`}>
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`${styles.tab} ${tab === t.id ? styles.tabActive : ""}`} onClick={() => void goTab(t.id)} data-testid={`tab-${t.id}`}>
             {t.label}
           </button>
         ))}
@@ -245,7 +265,7 @@ export default function AdminPage() {
         </>
       )}
 
-      {tab === "stories" && shows.data && <StoriesPanel shows={list} onMessage={notify} />}
+      {tab === "stories" && shows.data && <StoriesPanel shows={list} onMessage={notify} onDirtyChange={setDirty} />}
 
       {tab === "sessions" && shows.data && <SessionsPanel shows={list} initialShowId={sessionsShow} onShowChange={setSessionsShow} onChanged={shows.reload} onMessage={notify} />}
 

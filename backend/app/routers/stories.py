@@ -17,7 +17,12 @@ MIN_MS, MAX_MS, DEFAULT_MS = 3000, 15000, 7000
 MEDIA_RE = re.compile(r"/media/([0-9a-f]{32}\.(jpg|png|webp|mp4|webm))")
 
 
-def _kind(url: str) -> str:
+def _kind(body) -> str:
+    if body.kind == "poster":
+        if not body.show_id:
+            raise HTTPException(422, "Для афиши выберите спектакль")
+        return "poster"
+    url = body.media_url
     m = MEDIA_RE.fullmatch(url or "")
     if not m or not NAME_RE.fullmatch(m.group(1)):
         raise HTTPException(422, "Фото или видео нужно загрузить с устройства через кабинет")
@@ -25,9 +30,11 @@ def _kind(url: str) -> str:
 
 
 class StoryIn(BaseModel):
+    """kind: poster — афиша спектакля (медиа берётся из спектакля), media — своё фото/видео. Всё в одном списке и в одном порядке."""
+    kind: str = Field(default="media", pattern="^(poster|media)$")
     title: str = Field(default="", max_length=120)
     description: str = Field(default="", max_length=300)
-    media_url: str
+    media_url: str = ""
     duration_ms: int = Field(default=DEFAULT_MS, ge=MIN_MS, le=MAX_MS)
     show_id: int | None = None
     performance_id: int | None = None
@@ -61,13 +68,13 @@ def admin_list():
 
 @router.post("", status_code=201)
 def create(body: StoryIn):
-    kind = _kind(body.media_url)
+    kind = _kind(body)
     with db() as c:
         _check_links(c, body)
         nxt = c.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM stories").fetchone()[0]
         sid = c.execute(
             "INSERT INTO stories (title, description, media_url, media_kind, duration_ms, show_id, performance_id, sort_order, is_enabled) VALUES (?,?,?,?,?,?,?,?,?)",
-            (body.title.strip(), body.description.strip(), body.media_url, kind, body.duration_ms, body.show_id, body.performance_id, nxt, int(body.is_enabled)),
+            (body.title.strip(), body.description.strip(), "" if kind == "poster" else body.media_url, kind, body.duration_ms, body.show_id, body.performance_id, nxt, int(body.is_enabled)),
         ).lastrowid
         return _row(c.execute("SELECT * FROM stories WHERE id=?", (sid,)).fetchone())
 
@@ -85,14 +92,14 @@ def reorder(body: ReorderIn):
 
 @router.put("/{story_id}")
 def update(story_id: int, body: StoryIn):
-    kind = _kind(body.media_url)
+    kind = _kind(body)
     with db() as c:
         if not c.execute("SELECT 1 FROM stories WHERE id=?", (story_id,)).fetchone():
             raise HTTPException(404, "История не найдена")
         _check_links(c, body)
         c.execute(
             "UPDATE stories SET title=?, description=?, media_url=?, media_kind=?, duration_ms=?, show_id=?, performance_id=?, is_enabled=?, updated_at=datetime('now') WHERE id=?",
-            (body.title.strip(), body.description.strip(), body.media_url, kind, body.duration_ms, body.show_id, body.performance_id, int(body.is_enabled), story_id),
+            (body.title.strip(), body.description.strip(), "" if kind == "poster" else body.media_url, kind, body.duration_ms, body.show_id, body.performance_id, int(body.is_enabled), story_id),
         )
         return _row(c.execute("SELECT * FROM stories WHERE id=?", (story_id,)).fetchone())
 
@@ -102,6 +109,10 @@ def delete(story_id: int):
     with db() as c:
         if c.execute("DELETE FROM stories WHERE id=?", (story_id,)).rowcount == 0:
             raise HTTPException(404, "История не найдена")
+
+
+def _poster_of(show: dict) -> str:
+    return (show.get("poster_url") or "").strip() or next((g for g in show.get("gallery") or [] if (g or "").strip()), "")
 
 
 @public_router.get("/stories")
@@ -115,11 +126,18 @@ def public_stories():
     items = []
     for r in rows:
         show = shows.get(r["show_id"]) if r["show_id"] else None
+        if r["media_kind"] == "poster":
+            # Афиша без активного спектакля или без картинки показать нечем — пропускаем (не пустой кадр)
+            if not show or not _poster_of(show):
+                continue
+            media = {"kind": "image", "src": _poster_of(show)}
+            kind = "poster"
+        else:
+            media = {"kind": r["media_kind"], "src": r["media_url"]}
+            kind = "video" if r["media_kind"] == "video" else "photo"
         items.append({
-            "id": r["id"], "title": r["title"], "description": r["description"],
-            "media": {"kind": r["media_kind"], "src": r["media_url"]},
-            "duration_ms": r["duration_ms"],
-            "show": show,
-            "performance_id": r["performance_id"] if show else None,
+            "id": r["id"], "kind": kind, "title": r["title"] or (show["title"] if kind == "poster" and show else ""),
+            "description": r["description"], "media": media, "duration_ms": r["duration_ms"],
+            "show": show, "performance_id": r["performance_id"] if show else None,
         })
     return {"configured": total > 0, "items": items}

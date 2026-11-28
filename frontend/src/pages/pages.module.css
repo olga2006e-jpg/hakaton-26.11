@@ -227,3 +227,8 @@
 
 .legal { font-size: 12px; line-height: 1.4; color: var(--muted); }
 .legal a { color: var(--accent-ink); text-decoration: underline; }
+
+/* ---------- Шаг «Оформление» перед окном оплаты ---------- */
+.checkout { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.checkoutTitle { font-size: 11px; }
+.promoApplied { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }

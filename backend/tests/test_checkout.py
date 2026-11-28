@@ -77,7 +77,7 @@ def test_invoice_is_production_looking_and_collects_customer_data(pay):
     assert inv["need_name"] and inv["need_email"] and inv["need_phone_number"]
     assert not inv.get("need_shipping_address") and not inv["is_flexible"] and not inv["send_email_to_provider"]
     assert inv["title"] == "Обыкновенное чудо" and "ТЕСТ" not in inv["title"].upper()
-    assert "Тестов" not in inv["description"] and "Демонстрационная покупка" in inv["description"] and len(inv["description"]) <= 255
+    assert "Тестов" not in inv["description"] and "Демонстрационная" not in inv["description"] and "Электронные билеты" in inv["description"] and len(inv["description"]) <= 255
     assert inv["prices"] == [{"label": "Билеты", "amount": 24_000_00}]
     assert inv["provider_token"] == "1:TEST:abc" and inv["payload"] == r.json()["order_id"]
     assert r.json()["total_minor"] == 24_000_00 and r.json()["test_mode"] is True

@@ -18,17 +18,16 @@ export default function BrandLoader({ error, onRetry }: Props) {
   return (
     <div className={`${styles.screen} ${error ? styles.screenError : ""}`} role={error ? "alert" : "status"} aria-live="polite" aria-busy={!error} data-testid="brand-loader">
       <div className={styles.logo}>
-        <img className={`${styles.img} ${styles.light}`} src={config.brandLogoLight} alt="" />
-        <img className={`${styles.img} ${styles.dark}`} src={config.brandLogoDark} alt="" />
+        {/* Размеры заданы заранее (пропорции официального знака 2048×416): экран не «прыгает» при загрузке картинки */}
+        <img className={`${styles.img} ${styles.light} ${error ? "" : styles.pulse}`} src={config.brandLogoLight} width={2048} height={416} alt="Покровка.Театр" decoding="async" />
+        <img className={`${styles.img} ${styles.dark} ${error ? "" : styles.pulse}`} src={config.brandLogoDark} width={2048} height={416} alt="Покровка.Театр" decoding="async" />
       </div>
       {error ? (
         <>
           <p className={styles.text}>Не удалось загрузить афишу. Проверьте соединение.</p>
           <Button onClick={onRetry}>Повторить</Button>
         </>
-      ) : (
-        <span className={styles.spinner} aria-label="Загрузка" />
-      )}
+      ) : null}
     </div>
   );
 }

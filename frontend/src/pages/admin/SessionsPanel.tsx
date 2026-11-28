@@ -5,6 +5,7 @@ import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import { confirmAction, haptic } from "../../telegram/webapp";
 import { formatPrice, sceneLabel } from "../../utils/format";
+import { copyText, showDeepLink } from "../../utils/links";
 import { addDays, isPastParts, isValidDate, isValidTime, moscowParts, samePartsKey, toMoscowIso, type Parts } from "./schedule";
 import styles from "./admin.module.css";
 
@@ -170,6 +171,20 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
     }
   };
 
+  // Прямая ссылка на покупку ЭТОГО сеанса: сервер собирает её сам (имя бота и приложения из его настроек)
+  const copyBuyLink = async (p: Performance) => {
+    let link = "";
+    try {
+      link = (await api.admin.publications.draft(p.show_id, p.id)).link;
+    } catch {
+      /* сервер без публикаций — запасной вариант ниже */
+    }
+    link = link || showDeepLink(p.show_id, p.id) || "";
+    if (!link) return onMessage("Не указано имя бота: ссылку собрать нельзя (BOT_USERNAME на сервере).", "error");
+    const ok = await copyText(link);
+    onMessage(ok ? "Ссылка на покупку скопирована. Она сразу открывает выбор мест на этот сеанс." : "Не удалось скопировать — выделите ссылку вручную.", ok ? "ok" : "error");
+  };
+
   const remove = async (p: Performance) => {
     const parts = moscowParts(p.starts_at);
     const ok = await confirmAction(`Удалить сеанс ${parts.date.split("-").reverse().join(".")} в ${parts.time}? Это нельзя отменить.`);
@@ -206,6 +221,9 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
         <div className={styles.sessionActions}>
           <button type="button" className={styles.tool} onClick={() => open({ kind: "edit", perf: p })} data-testid="s-edit">
             <Icon name="edit" size={16} /> Изменить
+          </button>
+          <button type="button" className={styles.tool} onClick={() => void copyBuyLink(p)} data-testid="s-copy-link">
+            <Icon name="copy" size={16} /> Скопировать ссылку на покупку
           </button>
           <button type="button" className={styles.tool} onClick={() => open({ kind: "dup", from: p })} data-testid="s-dup">
             <Icon name="copy" size={16} /> Дублировать

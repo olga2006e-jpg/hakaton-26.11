@@ -8,6 +8,10 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: "md" | "sm";
   block?: boolean; // на всю ширину
   loading?: boolean;
+  /** Подпись рядом с индикатором на время загрузки (кнопка не меняет размер: спиннер и текст в одной строке) */
+  busyLabel?: string;
+  /** Фиксированная высота: подпись не может «раздуть» кнопку при смене состояний */
+  fixed?: boolean;
   children: ReactNode;
 }
 
@@ -16,13 +20,15 @@ export default function Button({
   size = "md",
   block = false,
   loading = false,
+  busyLabel,
+  fixed = false,
   className = "",
   children,
   onClick,
   disabled,
   ...rest
 }: Props) {
-  const classes = [styles.btn, styles[variant], styles[size], block ? styles.block : "", className]
+  const classes = [styles.btn, styles[variant], styles[size], block ? styles.block : "", fixed ? styles.fixed : "", className]
     .filter(Boolean)
     .join(" ");
 
@@ -36,7 +42,14 @@ export default function Button({
       }}
       {...rest}
     >
-      {loading ? <span className={styles.spinner} aria-label="Загрузка" /> : children}
+      {loading ? (
+        <>
+          <span className={styles.spinner} aria-label="Загрузка" />
+          {busyLabel && <span className={styles.busyLabel}>{busyLabel}</span>}
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }

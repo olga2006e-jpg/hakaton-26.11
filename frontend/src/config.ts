@@ -19,8 +19,8 @@ export const config = {
   // Промокоды: интерфейс включается только когда backend реализует проверку (quotePromo). Скидку всегда считает сервер.
   promoEnabled: env.VITE_PROMO_ENABLED === "true",
   // Логотип для экрана загрузки (светлая/тёмная тема). Утверждённый файл кладётся в public/brand/ — код менять не нужно.
-  brandLogoLight: env.VITE_BRAND_LOGO_LIGHT || "/brand/logo-placeholder-light.svg",
-  brandLogoDark: env.VITE_BRAND_LOGO_DARK || "/brand/logo-placeholder-dark.svg",
+  brandLogoLight: env.VITE_BRAND_LOGO_LIGHT || "/brand/wordmark-black.png",
+  brandLogoDark: env.VITE_BRAND_LOGO_DARK || "/brand/wordmark-white.png",
   // Длительность истории-картинки, мс (для видео берётся длина ролика)
   storyImageMs: Math.max(2000, Number(env.VITE_STORY_IMAGE_MS) || 7000),
   // Тестовые платежи: показываем зрителю, что деньги не списываются и билеты недействительны

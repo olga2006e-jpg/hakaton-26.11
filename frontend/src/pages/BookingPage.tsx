@@ -85,7 +85,7 @@ export default function BookingPage() {
   const [best, setBest] = useState<{ ids: string[]; nonce: number; together: boolean; none: boolean } | null>(null);
 
   // Промокод: проверяет и считает скидку только сервер (quotePromo). Клиент лишь показывает присланные суммы.
-  const [promoOpen, setPromoOpen] = useState(false);
+  const [step, setStep] = useState<"seats" | "checkout">("seats"); // checkout — компактный шаг перед окном оплаты (промокод и итог)
   const [promoInput, setPromoInput] = useState("");
   const [promoBusy, setPromoBusy] = useState(false);
   const [promoError, setPromoError] = useState("");
@@ -139,7 +139,10 @@ export default function BookingPage() {
   const confirmed = phase.kind === "confirmed";
   // Итог к оплате: если сервер подтвердил промокод — его total_minor (и только он), иначе сумма цен мест из данных сервера
   const payableMinor = promo?.valid ? promo.total_minor : totalMinor;
-  const buyLabel = picked.length ? `Купить за ${money(payableMinor)}` : "Купить";
+  // Промокоды включены → перед окном оплаты есть шаг «Оформление»; иначе оплата открывается сразу
+  const hasCheckoutStep = config.promoEnabled;
+  const buyLabel = picked.length ? (hasCheckoutStep ? `Оформить за ${money(totalMinor)}` : `Купить за ${money(payableMinor)}`) : "Купить";
+  const busyLabel = phase.kind === "creating" ? "Создаём заказ…" : phase.kind === "paying" ? "Ожидаем оплату…" : phase.kind === "verifying" ? "Проверяем оплату…" : undefined;
 
   const onSeat = useCallback(
     (seatId: string, direct: boolean) => {
@@ -182,8 +185,12 @@ export default function BookingPage() {
   const startBuy = useCallback(() => {
     if (!inventory || picked.length === 0) return;
     setNotice("");
+    if (hasCheckoutStep && step === "seats") {
+      setStep("checkout"); // сначала шаг оформления: промокод и итоговая сумма; счёт в Telegram создаётся только после него
+      return;
+    }
     void purchase.start({ perfId: perf!.id, seatIds: picked, expectedTotalMinor: payableMinor, currency: inventory.currency, staticSource: inventory.source === "fixture", promoCode: promo?.valid ? promo.code : undefined });
-  }, [inventory, picked, perf, payableMinor, purchase, promo]);
+  }, [inventory, picked, perf, payableMinor, purchase, promo, hasCheckoutStep, step]);
   const startRef = useRef(startBuy);
   startRef.current = startBuy;
 
@@ -243,7 +250,16 @@ export default function BookingPage() {
   };
 
   // «Назад» с экрана подтверждения — на афишу, а не обратно к схеме
-  useBackOverride(confirmed ? () => navigate("/", { replace: true }) : null);
+  useBackOverride(confirmed ? () => navigate("/", { replace: true }) : step === "checkout" && !busy ? () => setStep("seats") : null);
+
+  // Места стали недоступны или цена изменилась — возвращаем к выбору мест, где это видно
+  useEffect(() => {
+    if (step === "checkout" && phase.kind === "error" && (phase.unavailableSeatIds || phase.newTotalMinor != null)) setStep("seats");
+  }, [phase, step]);
+  // Выбор мест опустел (например, места заняты) — шаг оформления без мест не нужен
+  useEffect(() => {
+    if (step === "checkout" && picked.length === 0) setStep("seats");
+  }, [step, picked.length]);
 
   // ---------- Состояния экрана ----------
   const header = (
@@ -272,7 +288,24 @@ export default function BookingPage() {
   }
   // Сеанс продаётся у внешнего оператора: внутреннего выбора мест нет, кнопка «Купить у оператора» — на странице спектакля
   if (show && perf && isExternalSale(perf)) return <Navigate to={`/show/${showId}`} replace />;
-  // Нет выбранного сеанса (прямая ссылка без ?perf= или сеанс уже недоступен) — просим выбрать его на экране спектакля
+  // Ссылка на КОНКРЕТНЫЙ сеанс, который недоступен: честно говорим почему и НЕ подменяем его другим сеансом
+  if (show && !perf && wantedPerf) {
+    const asked = show.performances.find((p) => p.id === wantedPerf);
+    const passed = asked && new Date(asked.starts_at).getTime() <= Date.now();
+    const why = !asked ? "Такого сеанса нет. Возможно, ссылка устарела." : asked.status === "cancelled" ? "Этот сеанс отменён." : passed ? "Этот сеанс уже прошёл." : asked.status === "sold_out" ? "Билеты на этот сеанс закончились." : "Продажа билетов на этот сеанс сейчас закрыта.";
+    return (
+      <div className="page">
+        {header}
+        <EmptyState
+          icon="ticket"
+          title="Сеанс недоступен"
+          text={why}
+          action={<Button onClick={() => navigate(`/show/${showId}`, { replace: true })} data-testid="other-sessions">Другие сеансы спектакля</Button>}
+        />
+      </div>
+    );
+  }
+  // Прямая ссылка на спектакль без сеанса — выбор сеанса на странице спектакля
   if (show && !perf && sessions.length > 0) return <Navigate to={`/show/${showId}`} replace />;
   if (!show || !perf) {
     return (
@@ -344,14 +377,11 @@ export default function BookingPage() {
     );
   }
 
+  // Ход покупки (создаём заказ / ждём оплату / проверяем) показывает сама кнопка: отдельная строка над ней заставляла экран «прыгать»
   const phaseMessage =
-    phase.kind === "paying"
-      ? "Ожидаем оплату в Telegram…"
-      : phase.kind === "verifying"
-        ? phase.pendingNote
-          ? "Платёж обрабатывается. Подтверждаем заказ…"
-          : "Подтверждаем оплату…"
-        : phase.kind === "delayed"
+    phase.kind === "verifying" && phase.pendingNote
+      ? "Платёж обрабатывается. Подтверждаем заказ…"
+      : phase.kind === "delayed"
           ? "Платёж обрабатывается, подтверждения заказа пока нет. Билеты появятся после него — не оплачивайте повторно."
           : phase.kind === "cancelled"
             ? "Оплата отменена. Деньги не списаны."
@@ -366,6 +396,123 @@ export default function BookingPage() {
 
   const tierColors = tiers.map((p, i) => tierColor(layout, p, i));
 
+  const legalNode = (
+    <p className={styles.legal} data-testid="legal">
+      Имя, почту и телефон для билетов вы укажете в окне оплаты Telegram.
+      {(publicCfg.data?.terms_url || publicCfg.data?.privacy_url) && (
+        <>
+          {" "}Нажимая «Оплатить», вы принимаете{" "}
+          {publicCfg.data?.terms_url && (
+            <a href={publicCfg.data.terms_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.terms_url!); }}>условия покупки</a>
+          )}
+          {publicCfg.data?.terms_url && publicCfg.data?.privacy_url && " и "}
+          {publicCfg.data?.privacy_url && (
+            <a href={publicCfg.data.privacy_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.privacy_url!); }}>политику конфиденциальности</a>
+          )}
+          .
+        </>
+      )}
+    </p>
+  );
+
+  if (step === "checkout" && picked.length > 0) {
+    const discount = promo?.valid ? promo.discount_minor : 0;
+    return (
+      <div className={styles.seatScreen}>
+        <header className={styles.seatHead}>
+          <FitTitle as="h1" className={styles.seatTitle} max={10}>
+            {show.title}
+          </FitTitle>
+          <p className={styles.seatMeta}>
+            <span>{formatDateTime(perf.starts_at)}</span>
+          </p>
+        </header>
+        <div className={styles.checkout} data-testid="checkout">
+          <h2 className={styles.checkoutTitle}>Оформление заказа</h2>
+          <ul className={styles.pickedList} aria-label="Выбранные места" data-testid="checkout-seats">
+            {picked.map((sid) => {
+              const ref = seatIndex.get(sid)!;
+              const label = ref.seat.label ? `${titles[ref.sector.id]}, ${ref.seat.label}` : titles[ref.sector.id];
+              return (
+                <li key={sid}>
+                  <span>{label}</span>
+                  <span>{money(inventory.seats[sid].price_minor)}</span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {promo?.valid ? (
+            <div className={styles.promoApplied} data-testid="promo-panel">
+              <span>Промокод <b>{promo.code}</b> применён</span>
+              <Button size="sm" variant="secondary" onClick={removePromo} disabled={busy} data-testid="promo-remove">
+                Убрать
+              </Button>
+            </div>
+          ) : (
+            <form
+              className={styles.promoForm}
+              data-testid="promo-panel"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void applyPromo();
+              }}
+            >
+              <input
+                className={styles.input}
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                placeholder="Промокод"
+                aria-label="Промокод"
+                autoCapitalize="characters"
+                autoComplete="off"
+                maxLength={32}
+                disabled={busy}
+                aria-invalid={promoError ? true : undefined}
+                data-testid="promo-input"
+              />
+              <Button size="sm" type="submit" loading={promoBusy} disabled={!promoInput.trim() || busy} data-testid="promo-apply">
+                Применить
+              </Button>
+            </form>
+          )}
+          {promoError && (
+            <p className={styles.fieldError} role="alert" data-testid="promo-error">
+              {promoError}
+            </p>
+          )}
+
+          <dl className={styles.promoRows} data-testid="promo-rows">
+            <div><dt>Сумма</dt><dd data-testid="promo-subtotal">{money(totalMinor)}</dd></div>
+            {discount > 0 && <div><dt>Скидка</dt><dd data-testid="promo-discount">−{money(discount)}</dd></div>}
+            <div><dt>К оплате</dt><dd data-testid="promo-total"><strong>{money(payableMinor)}</strong></dd></div>
+          </dl>
+
+          {phase.kind === "delayed" ? (
+            <Button block fixed onClick={purchase.recheck}>
+              Проверить ещё раз
+            </Button>
+          ) : (
+            <>
+              <Button block fixed loading={busy} busyLabel={busyLabel} onClick={startBuy} data-testid="buy">
+                {`Оплатить ${money(payableMinor)}`}
+              </Button>
+              <Button block fixed variant="secondary" disabled={busy} onClick={() => setStep("seats")} data-testid="checkout-back">
+                Изменить места
+              </Button>
+              {(phaseMessage || notice) && (
+                <p className={`${styles.limit} ${isProblem ? styles.problem : ""}`} role={isProblem ? "alert" : "status"} aria-live="polite" data-testid="purchase-message">
+                  {phaseMessage || notice}
+                </p>
+              )}
+              {legalNode}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.seatScreen}>
       {/* Компактная шапка: название и дата сеанса один раз; сеанс выбирают на предыдущем экране */}
@@ -376,9 +523,7 @@ export default function BookingPage() {
         <p className={styles.seatMeta}>
           <span>{formatDateTime(perf.starts_at)}</span>
           {/* Компактная правдивая метка вместо большого баннера: статичная dev-схема или тестовые платежи */}
-          {(config.devHallFixture || config.paymentTestMode) && (
-            <span className={styles.testPill}>{config.devHallFixture ? "Тестовая схема" : "Тестовый режим"}</span>
-          )}
+          {config.devHallFixture && <span className={styles.testPill}>Тестовая схема</span>}
         </p>
       </header>
 
@@ -468,11 +613,6 @@ export default function BookingPage() {
         >
           <Icon name="star" size={16} /> Лучшие места
         </Button>
-        {config.promoEnabled && picked.length > 0 && (
-          <button type="button" className={styles.tool} aria-expanded={promoOpen} onClick={() => setPromoOpen((v) => !v)} data-testid="promo-toggle" disabled={busy}>
-            <Icon name="ticket" size={14} /> {promo?.valid ? `Промокод ${promo.code}` : "Ввести промокод"}
-          </button>
-        )}
         {bestOpen && (
           <div className={styles.panel} data-testid="best-panel">
             <div className={styles.panelRow} role="group" aria-label="Сколько мест нужно">
@@ -497,77 +637,16 @@ export default function BookingPage() {
             )}
           </div>
         )}
-        {config.promoEnabled && promoOpen && picked.length > 0 && (
-          <div className={styles.panel} data-testid="promo-panel">
-            {promo?.valid ? (
-              <>
-                <dl className={styles.promoRows} data-testid="promo-rows">
-                  <div><dt>Сумма</dt><dd data-testid="promo-subtotal">{money(promo.subtotal_minor)}</dd></div>
-                  <div><dt>Скидка</dt><dd data-testid="promo-discount">−{money(promo.discount_minor)}</dd></div>
-                  <div><dt>К оплате</dt><dd data-testid="promo-total"><strong>{money(promo.total_minor)}</strong></dd></div>
-                </dl>
-                <Button size="sm" variant="secondary" onClick={removePromo} data-testid="promo-remove">
-                  Убрать промокод
-                </Button>
-              </>
-            ) : (
-              <form
-                className={styles.promoForm}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void applyPromo();
-                }}
-              >
-                <input
-                  className={styles.input}
-                  value={promoInput}
-                  onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                  placeholder="Промокод"
-                  aria-label="Промокод"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  maxLength={32}
-                  aria-invalid={promoError ? true : undefined}
-                  data-testid="promo-input"
-                />
-                <Button size="sm" type="submit" loading={promoBusy} disabled={!promoInput.trim()} data-testid="promo-apply">
-                  Применить
-                </Button>
-              </form>
-            )}
-            {promoError && (
-              <p className={styles.fieldError} role="alert" data-testid="promo-error">
-                {promoError}
-              </p>
-            )}
-          </div>
-        )}
-
         {phase.kind === "delayed" ? (
           <Button block onClick={purchase.recheck}>
             Проверить ещё раз
           </Button>
         ) : (
           <>
-            <Button block disabled={picked.length === 0} loading={busy} onClick={startBuy} data-testid="buy">
+            <Button block fixed disabled={picked.length === 0} loading={busy} busyLabel={busyLabel} onClick={startBuy} data-testid="buy">
               {buyLabel}
             </Button>
-            <p className={styles.legal} data-testid="legal">
-              Имя, почту и телефон для билетов вы укажете в окне оплаты Telegram.
-              {(publicCfg.data?.terms_url || publicCfg.data?.privacy_url) && (
-                <>
-                  {" "}Нажимая «Купить», вы принимаете{" "}
-                  {publicCfg.data?.terms_url && (
-                    <a href={publicCfg.data.terms_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.terms_url!); }}>условия покупки</a>
-                  )}
-                  {publicCfg.data?.terms_url && publicCfg.data?.privacy_url && " и "}
-                  {publicCfg.data?.privacy_url && (
-                    <a href={publicCfg.data.privacy_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.privacy_url!); }}>политику конфиденциальности</a>
-                  )}
-                  .
-                </>
-              )}
-            </p>
+            {!hasCheckoutStep && legalNode}
           </>
         )}
       </div>

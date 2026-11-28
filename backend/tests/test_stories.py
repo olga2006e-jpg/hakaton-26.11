@@ -100,3 +100,36 @@ def test_inactive_show_hides_link_not_story(client, admin_headers, media, show):
     client.delete(f"/api/admin/shows/{s['id']}", headers=admin_headers)
     it = client.get("/api/stories").json()["items"][0]
     assert it["show"] is None and it["performance_id"] is None
+
+
+def test_unified_sequence_posters_photos_videos(client, admin_headers, media, show):
+    s, p = show
+    client.put(f"/api/admin/shows/{s['id']}", json={"title": "Чудо", "poster_url": "/posters/a.jpg"}, headers=admin_headers) if False else None
+    client.patch(f"/api/admin/shows/{s['id']}", json={"title": "Чудо", "poster_url": "/posters/a.jpg"}, headers=admin_headers)
+    a = client.post("/api/admin/stories", json={"kind": "poster", "show_id": s["id"]}, headers=admin_headers)
+    assert a.status_code == 201 and a.json()["media_kind"] == "poster" and a.json()["media_url"] == ""
+    b = create(client, admin_headers, media(JPEG), title="Фото").json()
+    c = create(client, admin_headers, media(MP4), title="Видео").json()
+    d = client.post("/api/admin/stories", json={"kind": "poster", "show_id": s["id"], "performance_id": p["id"], "title": "Афиша с сеансом"}, headers=admin_headers).json()
+    items = client.get("/api/stories").json()["items"]
+    assert [i["kind"] for i in items] == ["poster", "photo", "video", "poster"]
+    assert items[0]["media"] == {"kind": "image", "src": "/posters/a.jpg"} and items[0]["title"] == "Чудо" and items[0]["show"]["id"] == s["id"]
+    assert items[3]["performance_id"] == p["id"] and items[3]["title"] == "Афиша с сеансом"
+    # один общий порядок для афиш и историй
+    client.put("/api/admin/stories/reorder", json={"ids": [c["id"], d["id"], a.json()["id"], b["id"]]}, headers=admin_headers)
+    assert [i["kind"] for i in client.get("/api/stories").json()["items"]] == ["video", "poster", "poster", "photo"]
+    # афиша без спектакля — нельзя; афиша скрытого спектакля — пропускается
+    assert client.post("/api/admin/stories", json={"kind": "poster"}, headers=admin_headers).status_code == 422
+    assert client.post("/api/admin/stories", json={"kind": "media", "media_url": ""}, headers=admin_headers).status_code == 422
+    client.delete(f"/api/admin/shows/{s['id']}", headers=admin_headers)
+    assert [i["kind"] for i in client.get("/api/stories").json()["items"]] == ["video", "photo"]
+
+
+def test_only_posters_and_only_independent_and_none(client, admin_headers, media, show):
+    s, _ = show
+    client.patch(f"/api/admin/shows/{s['id']}", json={"title": "Чудо", "poster_url": "/posters/a.jpg"}, headers=admin_headers)
+    x = client.post("/api/admin/stories", json={"kind": "poster", "show_id": s["id"]}, headers=admin_headers).json()
+    j = client.get("/api/stories").json()
+    assert j["configured"] and [i["kind"] for i in j["items"]] == ["poster"]  # только афиши
+    client.put(f"/api/admin/stories/{x['id']}", json={"kind": "poster", "show_id": s["id"], "is_enabled": False}, headers=admin_headers)
+    assert client.get("/api/stories").json() == {"configured": True, "items": []}  # всё выключено → приложение откроет каталог

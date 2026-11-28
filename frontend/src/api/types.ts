@@ -268,14 +268,15 @@ export interface StoryAdmin {
   title: string;
   description: string;
   media_url: string;
-  media_kind: "image" | "video";
-  duration_ms: number; // только для фото
+  /** poster — афиша спектакля (картинку берём из спектакля), image/video — собственное фото или ролик */
+  media_kind: "poster" | "image" | "video";
+  duration_ms: number; // только для фото и афиш
   show_id: number | null;
   performance_id: number | null;
   sort_order: number;
   is_enabled: boolean;
 }
-export type StoryInput = Pick<StoryAdmin, "title" | "description" | "media_url" | "duration_ms" | "show_id" | "performance_id" | "is_enabled">;
+export type StoryInput = Pick<StoryAdmin, "title" | "description" | "media_url" | "duration_ms" | "show_id" | "performance_id" | "is_enabled"> & { kind: "poster" | "media" };
 export const STORY_MIN_MS = 3000;
 export const STORY_MAX_MS = 15000;
 export const STORY_DEFAULT_MS = 7000;
@@ -283,6 +284,7 @@ export const STORY_DEFAULT_MS = 7000;
 /** Публичная история: спектакль подставлен сервером актуальным (цена, ближайшая дата) */
 export interface PublicStory {
   id: number;
+  kind: "poster" | "photo" | "video";
   title: string;
   description: string;
   media: { kind: "image" | "video"; src: string };

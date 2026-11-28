@@ -134,6 +134,8 @@ export interface Api {
       reorder(ids: number[]): Promise<void>;
     };
     uploadMedia(file: File, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<UploadedMedia>;
+    /** Серверная подготовка видео для телефона (MP4/H.264, faststart). optimized=false — осталось исходное видео. */
+    optimizeVideo(url: string): Promise<{ url: string; optimized: boolean; reason?: string }>;
   };
 }
 
@@ -242,6 +244,7 @@ const httpApi: Api = {
       },
     },
     uploadMedia: uploadMediaHttp,
+    optimizeVideo: (url) => request<{ url: string; optimized: boolean; reason?: string }>("/api/admin/media/optimize", { method: "POST", body: json({ url }) }),
   },
 };
 

@@ -52,3 +52,25 @@ cd backend && pip install pytest httpx && python -m pytest -q     # 109 tests
 cd frontend && npm run build                                      # tsc + vite
 ```
 Browser/integration scripts used for this round are in the delivered `evidence/` folder.
+
+---
+# Round 9.2 additions
+
+## New server capability: video optimisation
+`POST /api/admin/media/optimize {url}` (admin only). If `ffmpeg` is on the server it re-encodes the uploaded video to **MP4 / H.264 main, yuv420p, ≤720 px short side, 30 fps, CRF 26 (max 2.5 Mbit/s), fast-start (`moov` first), audio removed** (stories play muted), one job at a time, 5-minute cap; the original is deleted. WebM is converted too (iPhone does not play it). No `ffmpeg` or a failed job → the original file is kept and the UI says so honestly. Install on the server: `apt-get install -y ffmpeg`. The phone never transcodes anything.
+
+## Unified home-screen sequence (admin → «Истории»)
+One list, one order, three kinds: **Афиша** (production poster; image comes from the production), **Фото**, **Видео**. Mix freely; choose which posters appear; enable/disable, replace media, edit text, link to a production/performance, preview the final sequence. Not configured yet → automatic poster-based stories (as before). Configured → exactly the administrator's list (no automatic posters). Everything hidden → app opens the catalogue. The sequence loops. Public API: `GET /api/stories` (items carry `kind`), admin: `POST/PUT {kind:"poster"|"media", …}`.
+
+## Checkout
+With `VITE_PROMO_ENABLED=true` there is a compact **«Оформление заказа»** step before the Telegram invoice (seats, promo code, original amount / discount / total). The invoice is created only after that, with the server-validated total. Name/e-mail/phone stay in Telegram's native form. Without promos the invoice opens directly as before.
+
+## Purchase links
+Admin → Сеансы → «Скопировать ссылку на покупку» → `https://t.me/<bot>/<app>?startapp=book_<show>_<performance>` (built by the server). A cancelled / past / unknown / sold-out performance shows «Сеанс недоступен» with the reason and a button to the production's other sessions; it never opens a different performance.
+
+## Tests used for this round
+```bash
+cd backend && python -m pytest -q          # 115 tests (needs ffmpeg for the real transcode test; skipped otherwise)
+cd frontend && npm run build
+```
+Browser suites and their stack scripts are in `evidence/`.

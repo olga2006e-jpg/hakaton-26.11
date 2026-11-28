@@ -1,5 +1,5 @@
 .screen {
-  min-height: calc(var(--viewport-h) - 40px);
+  min-height: var(--viewport-h);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11,18 +11,13 @@
 /* Ошибка: кнопка «Повторить» выше, а не в центре высокого экрана; свободное место остаётся внизу */
 .screenError { justify-content: flex-start; padding-top: max(72px, 16vh); }
 .logo { display: block; }
-.img { width: min(46vw, 168px); height: auto; }
+.img { width: min(72vw, 300px); height: auto; aspect-ratio: 2048 / 416; }
+/* Едва заметная пульсация прозрачности; при «уменьшить анимацию» логотип статичен */
+.pulse { animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 /* Вариант логотипа выбирает тема приложения (Telegram colorScheme → data-theme), а не только системная настройка */
 .dark { display: none; }
 :global(:root[data-theme="dark"]) .light { display: none; }
 :global(:root[data-theme="dark"]) .dark { display: block; }
 .text { color: var(--muted); max-width: 280px; }
-.spinner {
-  width: 26px;
-  height: 26px;
-  border: 2px solid var(--line-soft);
-  border-top-color: var(--accent-ink);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }

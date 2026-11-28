@@ -7,10 +7,15 @@
 """
 import os
 import re
+import shutil
+import subprocess
+import threading
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from .. import config
 from ..auth import require_admin
@@ -83,6 +88,57 @@ async def upload_media(request: Request):
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
     return {"url": f"/media/{name}", "name": name, "kind": kind, "content_type": mime, "size": total}
+
+
+_TRANSCODE = threading.Semaphore(1)  # одна перекодировка за раз: сервер не должен «ложиться» от нескольких загрузок
+
+
+def _transcode(src: str, dst: str) -> bool:
+    """H.264 (main, yuv420p), до 720 px по короткой стороне, faststart, БЕЗ звука (истории играют без звука → трек не нужен и только тяжелит).
+    Выполняется на сервере; телефон сотрудника ничего не перекодирует."""
+    cmd = [
+        "ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", src,
+        "-vf", "scale='if(gt(iw,ih),-2,min(720,iw))':'if(gt(iw,ih),min(720,ih),-2)',fps=30",
+        "-c:v", "libx264", "-profile:v", "main", "-level", "4.0", "-pix_fmt", "yuv420p",
+        "-preset", "veryfast", "-crf", "26", "-maxrate", "2500k", "-bufsize", "5000k",
+        "-an", "-movflags", "+faststart", dst,
+    ]
+    try:
+        with _TRANSCODE:
+            r = subprocess.run(cmd, capture_output=True, timeout=300)
+        return r.returncode == 0 and os.path.getsize(dst) > 0
+    except Exception:
+        return False
+
+
+class OptimizeIn(BaseModel):
+    url: str
+
+
+@router.post("/optimize")
+async def optimize_video(body: OptimizeIn):
+    """Подготовка загруженного видео к показу на телефоне: MP4/H.264 + faststart. WebM тоже переводится в MP4 (iPhone его не играет).
+    Нет ffmpeg или перекодирование не удалось → остаётся исходный файл, а ответ честно говорит optimized=false."""
+    m = re.fullmatch(r"/media/([0-9a-f]{32}\.(mp4|webm))", body.url or "")
+    if not m or not NAME_RE.fullmatch(m.group(1)):
+        raise HTTPException(422, "Нужен адрес загруженного видео")
+    src = os.path.join(config.MEDIA_DIR, m.group(1))
+    if not os.path.isfile(src):
+        raise HTTPException(404, "Файл не найден")
+    if not shutil.which("ffmpeg"):
+        return {"url": body.url, "optimized": False, "reason": "ffmpeg_unavailable"}
+    name = f"{uuid.uuid4().hex}.mp4"
+    dst = os.path.join(config.MEDIA_DIR, name)
+    tmp = dst + ".part.mp4"
+    ok = await run_in_threadpool(_transcode, src, tmp)
+    if not ok:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return {"url": body.url, "optimized": False, "reason": "failed"}
+    os.replace(tmp, dst)
+    before = os.path.getsize(src)
+    os.remove(src)  # старый файл больше не нужен (на него ещё не успела сослаться ни одна история)
+    return {"url": f"/media/{name}", "optimized": True, "size": os.path.getsize(dst), "original_size": before}
 
 
 @router.delete("/{name}")

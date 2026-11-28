@@ -266,7 +266,7 @@ async def order(pid: int, body: OrderIn, uid: int = Depends(user)):
         c.execute('INSERT INTO pm_test_orders(id,uid,perf,idem,seats,total,status,expires,title,starts_at,subtotal,discount,promo_code) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
                   (oid,uid,pid,body.idempotency_key,json.dumps(items,ensure_ascii=False),total,'creating',int(time.time())+600,p['title'],p['starts_at'],subtotal,discount,code))
         title = p['title'][:32]
-        description = f"{ticketing.ru_when(p['starts_at'])}. Электронные билеты. Демонстрационная покупка: билеты недействительны для входа."[:255]
+        description = f"{ticketing.ru_when(p['starts_at'])}. Электронные билеты."[:255]
         prices = [{'label':'Билеты','amount':subtotal}] + ([{'label':'Скидка','amount':-discount}] if discount else [])
     try:
         url = await bot('createInvoiceLink',{'title':title,'description':description, 'payload':oid,'provider_token':TOKEN,'currency':'RUB','prices':prices,

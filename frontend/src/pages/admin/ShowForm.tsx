@@ -1,3 +1,4 @@
+import SaveStatus, { type SaveState } from "./SaveStatus";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ShowInput } from "../../api/types";
 import Button from "../../components/ui/Button";
@@ -13,7 +14,8 @@ interface Props {
   initial: ShowInput;
   submitLabel: string;
   saving: boolean;
-  onSubmit: (data: ShowInput) => void;
+  onSubmit: (data: ShowInput) => Promise<boolean> | void;
+  onDirtyChange?: (dirty: boolean) => void;
   onCancel: () => void;
   /** Какую группу открыть сразу ("media" — из раздела «Медиа») */
   openGroup?: "basic" | "description" | "credits" | "cast" | "media";
@@ -24,7 +26,8 @@ interface Props {
 const AGES = [0, 6, 12, 16, 18, 5];
 
 /** Форма спектакля. Простые поля + состав текстом, без программиста. */
-export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCancel, openGroup = "basic", onSessions }: Props) {
+export default function ShowForm({ initial, submitLabel, saving, onSubmit, onDirtyChange, onCancel, openGroup = "basic", onSessions }: Props) {
+  const [saveState, setSaveState] = useState<SaveState>("clean");
   const [form, setForm] = useState<ShowInput>(initial);
   const [castText, setCastText] = useState(castToText(initial.cast));
 
@@ -42,7 +45,7 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
     if (openGroup === "media") mediaRef.current?.scrollIntoView({ block: "start" });
   }, [openGroup]);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isValidPosterUrl(form.poster_url)) {
       setFormError("Афиша: укажите адрес https://… или путь к файлу, например /posters/photo.jpg");
@@ -56,11 +59,24 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
       return;
     }
     setFormError("");
-    onSubmit({ ...form, title: form.title.trim(), cast: textToCast(castText), gallery: form.gallery.filter((g) => g.trim()), credits: credits.map((c) => ({ role: c.role.trim(), name: c.name.trim(), note: c.note?.trim() || null, photo_url: c.photo_url || null })) });
+    const ok = await onSubmit({ ...form, title: form.title.trim(), cast: textToCast(castText), gallery: form.gallery.filter((g) => g.trim()), credits: credits.map((c) => ({ role: c.role.trim(), name: c.name.trim(), note: c.note?.trim() || null, photo_url: c.photo_url || null })) });
+    if (ok === false) setSaveState("error");
+    else {
+      setSaveState("saved");
+      onDirtyChange?.(false);
+    }
   };
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <form
+      className={styles.form}
+      onSubmit={submit}
+      noValidate
+      onChangeCapture={() => {
+        setSaveState("dirty");
+        onDirtyChange?.(true);
+      }}
+    >
       {/* ---------- 1. Основное ---------- */}
       <details className={styles.group} open={openGroup === "basic" || undefined}>
         <summary>Основное</summary>
@@ -161,8 +177,9 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
           {formError}
         </p>
       )}
+      <SaveStatus state={saving ? "saving" : saveState} />
       <div className={styles.formActions}>
-        <Button type="submit" loading={saving} disabled={!form.title.trim()} data-testid="save-show">
+        <Button type="submit" loading={saving} busyLabel="Сохраняем…" disabled={!form.title.trim() || saving} data-testid="save-show">
           {submitLabel}
         </Button>
         {onSessions && (

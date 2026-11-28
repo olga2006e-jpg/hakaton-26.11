@@ -189,6 +189,7 @@ export const mockApi: Api = {
       reorder: () => Promise.reject(new ApiError(404, "Not Found")),
     },
     uploadMedia: () => Promise.reject(new ApiError(404, "Not Found")),
+    optimizeVideo: () => Promise.reject(new ApiError(404, "Not Found")),
     getPromos: () => Promise.resolve([]),
     savePromo: () => Promise.reject(new ApiError(404, "Not Found")),
     deletePromo: () => Promise.reject(new ApiError(404, "Not Found")),
