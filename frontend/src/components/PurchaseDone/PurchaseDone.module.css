@@ -1,4 +1,4 @@
-.done { text-align: center; padding: 28px 16px 20px; border: 1px solid var(--line); background: transparent; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.done { text-align: center; padding: 20px 16px 16px; border: 1px solid var(--line); background: transparent; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .icon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--success); color: #fff; margin-bottom: 4px; }
 .title { font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .when { font-size: 15px; color: var(--muted); }
@@ -11,5 +11,4 @@
 .support { font-size: 13px; line-height: 1.45; color: var(--muted); }
 .contacts { display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 700; }
 .contacts a { color: var(--accent-ink); overflow-wrap: anywhere; }
-.demo { font-size: 12px; line-height: 1.4; color: var(--muted); }
-.done > :last-child { margin-top: 8px; }
+.done > :last-child { margin-top: 4px; }

@@ -24,12 +24,13 @@ const money = (minor: number) => formatPrice(minorToMajor(minor));
 function deliveryText(order: OrderStatus): string | null {
   const email = order.customer_email?.trim();
   const st = order.delivery?.email;
-  if (!st || st === "none") return null;
+  // Нет настроенной почты или адреса — абзац о почте не показываем вовсе (и ничего не имитируем)
+  if (!st || st === "none" || st === "not_configured" || st === "no_email") return null;
   if (st === "sent") return `Электронные билеты отправлены на почту: ${email}.`;
   if (st === "pending") return `Электронные билеты будут отправлены на указанную вами почту: ${email}.`;
   if (st === "failed") return `Электронные билеты будут отправлены на указанную вами почту: ${email}. Первая отправка не удалась — мы повторим попытку.`;
   if (st === "gave_up") return "Не удалось отправить электронные билеты на почту. Обратитесь в билетную кассу театра.";
-  return "Отправка электронных билетов на почту пока не подключена. Обратитесь в билетную кассу театра.";
+  return null;
 }
 
 export default function PurchaseDone({ order: initial, fallbackTitle, fallbackStartsAt, publicSupport, onDone }: Props) {
@@ -104,11 +105,6 @@ export default function PurchaseDone({ order: initial, fallbackTitle, fallbackSt
           {mail && <a href={`mailto:${mail}`}>{mail}</a>}
         </p>
 
-        {order.test_mode && (
-          <p className={styles.demo} data-testid="demo-note">
-            Демонстрационная покупка: билеты недействительны для входа.
-          </p>
-        )}
         <Button block onClick={onDone}>
           К афише
         </Button>

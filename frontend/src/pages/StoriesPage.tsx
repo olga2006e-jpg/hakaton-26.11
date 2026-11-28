@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { Performance, Show } from "../api/types";
 import { STORY_DEFAULT_MS } from "../api/types";
@@ -70,10 +70,10 @@ export function itemFromShow(show: Show): StoryItem {
 }
 
 /** Сначала истории из кабинета; если сотрудники ещё ничего не создали (или сервер не ответил) — истории по афише, как раньше */
-async function loadItems(): Promise<StoryItem[]> {
+async function loadItems(): Promise<{ items: StoryItem[]; configured: boolean }> {
   const res = await api.getStories().catch(() => null);
   if (res?.configured) {
-    return res.items.map((i) => ({
+    const items: StoryItem[] = res.items.map((i) => ({
       key: `story-${i.id}`,
       title: i.title,
       description: i.description,
@@ -82,13 +82,14 @@ async function loadItems(): Promise<StoryItem[]> {
       show: i.show,
       performanceId: i.performance_id,
     }));
+    return { items, configured: true };
   }
   const shows = [...(await api.getShows())].sort((a, b) => {
     if (!a.next_date) return 1;
     if (!b.next_date) return -1;
     return a.next_date.localeCompare(b.next_date) || a.sort_order - b.sort_order;
   });
-  return shows.map(itemFromShow);
+  return { items: shows.map(itemFromShow), configured: false };
 }
 
 /**
@@ -99,7 +100,8 @@ export default function StoriesPage() {
   const navigate = useNavigate();
   const role = useRole();
   const { data, loading, error, reload } = useAsync(loadItems, []);
-  const shows = useMemo(() => data ?? [], [data]);
+  const shows = useMemo(() => data?.items ?? [], [data]);
+  const configured = !!data?.configured;
 
   const [index, setIndex] = useState(0);
   const [nonce, setNonce] = useState(0); // «заново» для текущей истории (назад с первой)
@@ -253,6 +255,8 @@ export default function StoriesPage() {
     );
   }
   if (loading) return <div className={styles.boot} aria-busy="true" />;
+  // Администраторы скрыли все свои истории: пустой экран не показываем — открываем каталог
+  if (!error && !current && configured) return <Navigate to="/catalogue" replace />;
   if (error || !current) {
     return (
       <div className="page">

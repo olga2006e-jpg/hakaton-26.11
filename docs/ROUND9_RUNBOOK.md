@@ -41,7 +41,7 @@ Technical contract (server side, `backend/app/routers/publications.py`):
 ## Stories management
 Admin → **Истории** (new tab). Create / edit / delete, upload photo or video from the device (JPEG/PNG/WebP ≤ 10 MB, MP4/WebM ≤ 60 MB; same upload endpoint as posters), replace media, reorder (↑ ↓), show/hide, title (≤ 120), description (≤ 300), optional link to a show (and a session), preview before saving, photo duration 3–15 s (default 7). Video plays to its real end.
 - Public: `GET /api/stories` → `{configured, items[]}`. Items are enabled stories in order; the linked show is embedded with live price / next date.
-- `configured=false` (no stories were ever created) → the app shows the old poster-based stories, so nothing breaks on upgrade. After the first story is created only the employees' stories are shown (all hidden = empty screen: that is their decision).
+- `configured=false` (no stories were ever created) → the app shows the old poster-based stories, so nothing breaks on upgrade. After the first story is created only the employees' enabled stories are shown; if all are hidden the app opens the catalogue (never an empty screen).
 - Story with a show → «Выбрать места» (same purchase path as before; with a session → straight to it). Without a show → just media + text.
 - Admin API: `GET/POST /api/admin/stories`, `PUT/DELETE /api/admin/stories/{id}`, `PUT /api/admin/stories/reorder`. Admin only (server `is_admin`).
 - Table `stories` is created additively on startup (no migration step, existing data untouched). Changes are visible immediately: no rebuild or restart.
