@@ -98,6 +98,18 @@ def init_db():
             message_id INTEGER, error TEXT,
             created_by INTEGER, created_at TEXT DEFAULT (datetime('now'))
         );
+        CREATE TABLE IF NOT EXISTS stories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            media_url TEXT NOT NULL,            -- /media/<id>.<ext>, загружено через кабинет
+            media_kind TEXT NOT NULL,           -- image | video
+            duration_ms INTEGER NOT NULL DEFAULT 7000,   -- только для фото; у видео — фактическая длина
+            show_id INTEGER, performance_id INTEGER,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_enabled INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
+        );
         """)
 
 

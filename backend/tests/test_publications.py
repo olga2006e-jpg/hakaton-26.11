@@ -185,3 +185,44 @@ def test_native_without_url_bookable_only_with_native_purchasing(client, admin_h
     assert client.get("/api/shows").json()[0]["price_from"] is None
     monkeypatch.setattr(config, "NATIVE_PURCHASING", True)
     assert client.get("/api/shows").json()[0]["price_from"] == 5
+
+
+def test_link_is_only_in_button_never_in_text_or_caption(client, admin_headers, tg, data, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MEDIA_DIR", str(tmp_path / "m"))
+    show, perf = data
+    link = f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}"
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text=f"Премьера!\n{link}").status_code == 200
+    p = json.loads(tg.requests[0][2])
+    assert p["text"] == "Премьера!" and link not in p["text"]
+    assert p["link_preview_options"] == {"is_disabled": True}
+    assert p["reply_markup"]["inline_keyboard"][0][0] == {"text": "Купить билет", "url": link}
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text=link, idempotency_key="idem-0009").status_code == 422
+    url = client.post("/api/admin/media", content=b"\xff\xd8\xff\xe0" + b"\x01" * 64, headers=admin_headers).json()["url"]
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text=f"Фото {link}", media_url=url, idempotency_key="idem-0010").status_code == 200
+    _, _, body = tg.requests[1]
+    assert link.encode() in body and body.count(link.encode()) == 1  # ссылка встречается один раз — в кнопке, не в подписи
+    assert b"Photo " not in body and "Фото".encode() in body
+
+
+def test_video_publication_and_deep_link_variants(client, admin_headers, tg, data, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MEDIA_DIR", str(tmp_path / "m"))
+    show, perf = data
+    mp4 = b"\x00\x00\x00\x18ftypisom" + b"\x00" * 64
+    url = client.post("/api/admin/media", content=mp4, headers=admin_headers).json()["url"]
+    assert post(client, admin_headers, show_id=show["id"], media_url=url).status_code == 200
+    method, ctype, body = tg.requests[0]
+    assert method == "sendVideo" and mp4 in body and f"startapp=show_{show['id']}".encode() in body
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], media_url=url, idempotency_key="idem-0011").status_code == 200
+    assert f"startapp=book_{show['id']}_{perf['id']}".encode() in tg.requests[1][2]
+
+
+def test_test_message_goes_to_admin_chat_only(client, admin_headers, tg, data):
+    from tests.conftest import ADMIN_ID
+    show, perf = data
+    r = post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], target="me")
+    assert r.status_code == 200 and r.json()["status"] == "test_sent"
+    p = json.loads(tg.requests[0][2])
+    assert p["chat_id"] == ADMIN_ID and p["chat_id"] != "@test_channel" and "reply_markup" in p
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], target="me").status_code == 200  # пробных можно сколько угодно
+    assert client.get("/api/admin/publications", headers=admin_headers).json() == []  # в журнал публикаций пробные не попадают
+    assert post(client, admin_headers, show_id=show["id"], target="nobody").status_code == 422

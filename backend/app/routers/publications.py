@@ -90,6 +90,8 @@ class PublishIn(BaseModel):
     media_url: str | None = None
     confirm: bool = False
     idempotency_key: str = Field(min_length=8, max_length=64)
+    # channel — настоящая публикация; me — пробное сообщение в личный чат администратора (в канал ничего не уходит)
+    target: str = Field(default="channel", pattern="^(channel|me)$")
 
 
 def _media(url: str | None):
@@ -108,6 +110,13 @@ def _media(url: str | None):
         return kind, (kind, m.group(1), f.read(), mimetypes.types_map.get("." + ext, "application/octet-stream"))
 
 
+def _send(chat_id, kind, file, text: str, markup: dict):
+    """Один и тот же вид сообщения для канала и для пробной отправки: подпись/текст БЕЗ ссылки, кнопка — InlineKeyboardMarkup, превью ссылок выключено."""
+    if file:
+        return call("sendPhoto" if kind == "photo" else "sendVideo", {"chat_id": chat_id, "caption": text, "reply_markup": markup, **({"supports_streaming": "true"} if kind == "video" else {})}, timeout=120, file=file)
+    return call("sendMessage", {"chat_id": chat_id, "text": text, "reply_markup": markup, "link_preview_options": {"is_disabled": True}})
+
+
 @router.post("/publish")
 def publish(body: PublishIn, request: Request, admin_id: int = Depends(require_admin)):
     if not body.confirm:
@@ -115,8 +124,13 @@ def publish(body: PublishIn, request: Request, admin_id: int = Depends(require_a
     link = mini_app_link(body.show_id, body.performance_id)
     if not link:
         raise HTTPException(503, "Не настроено имя бота (BOT_USERNAME): ссылку на приложение собрать нельзя")
-    if not config.PUBLICATION_DRY_RUN and (not config.TELEGRAM_CHANNEL_ID or not config.BOT_TOKEN):
+    body.text = body.text.replace(link, "").strip()  # ссылка живёт только в кнопке, в тексте её быть не должно
+    if not body.text:
+        raise HTTPException(422, "В тексте не осталось ничего, кроме ссылки")
+    if body.target == "channel" and not config.PUBLICATION_DRY_RUN and (not config.TELEGRAM_CHANNEL_ID or not config.BOT_TOKEN):
         raise HTTPException(503, "Канал для публикаций не настроен (TELEGRAM_CHANNEL_ID)")
+    if body.target == "me" and not config.BOT_TOKEN:
+        raise HTTPException(503, "Бот не настроен: пробное сообщение отправить нельзя")
     with db() as c:
         _get_show(c, body.show_id)
         if body.performance_id:
@@ -124,6 +138,13 @@ def publish(body: PublishIn, request: Request, admin_id: int = Depends(require_a
     kind, file = _media(body.media_url)
     if len(body.text) > (MAX_CAPTION if kind else MAX_TEXT):
         raise HTTPException(422, f"Текст слишком длинный: до {MAX_CAPTION if kind else MAX_TEXT} знаков" + (" при фото или видео" if kind else ""))
+    markup = {"inline_keyboard": [[{"text": BUTTON_TEXT, "url": link}]]}
+    if body.target == "me":
+        try:
+            _send(admin_id, kind, file, body.text, markup)
+        except TelegramError:
+            raise HTTPException(502, "Не удалось отправить пробное сообщение. Откройте бота в Telegram, нажмите «Запустить» и повторите.")
+        return {"status": "test_sent", "already": False, "message_id": None}
     chash = hashlib.sha256(f"{body.show_id}|{body.performance_id}|{body.text}|{body.media_url}".encode()).hexdigest()
 
     # Защита от дублей: тот же ключ — тот же результат; тот же текст в то же место за сутки — отказ
@@ -149,13 +170,8 @@ def publish(body: PublishIn, request: Request, admin_id: int = Depends(require_a
             c.execute("UPDATE publications SET status='dry_run' WHERE id=?", (pub_id,))
         return {"status": "dry_run", "already": False, "message_id": None}
 
-    markup = {"inline_keyboard": [[{"text": BUTTON_TEXT, "url": link}]]}
     try:
-        if file:
-            field = file[0]
-            res = call("sendPhoto" if kind == "photo" else "sendVideo", {"chat_id": config.TELEGRAM_CHANNEL_ID, "caption": body.text, "reply_markup": markup, **({"supports_streaming": "true"} if kind == "video" else {})}, timeout=120, file=file)
-        else:
-            res = call("sendMessage", {"chat_id": config.TELEGRAM_CHANNEL_ID, "text": body.text, "reply_markup": markup, "link_preview_options": {"is_disabled": True}})
+        res = _send(config.TELEGRAM_CHANNEL_ID, kind, file, body.text, markup)
     except TelegramError:
         with db() as c:
             c.execute("UPDATE publications SET status='failed', error='telegram' WHERE id=?", (pub_id,))

@@ -1,4 +1,5 @@
 fastapi
 uvicorn[standard]
 aiogram
-python-dotenvsegno
+python-dotenv
+segno

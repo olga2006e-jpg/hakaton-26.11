@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import config
 from .config import FRONTEND_URL
 from .database import init_db
-from .routers import admin, auth, media, promos, public, publications, shows
+from .routers import admin, auth, media, promos, public, publications, shows, stories
 from .seed import seed_if_empty
 
 
@@ -41,6 +41,8 @@ app.include_router(admin.router)
 app.include_router(media.router)
 app.include_router(promos.router)
 app.include_router(publications.router)
+app.include_router(stories.router)
+app.include_router(stories.public_router)
 app.include_router(public.router)
 app.include_router(media.public_router)
 app.include_router(auth.router)
