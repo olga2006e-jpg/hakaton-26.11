@@ -16,6 +16,9 @@ export default function Layout() {
 function Shell() {
   const { pathname } = useLocation();
   const { canGoBack, goBack } = useBack();
+  // Экран выбора мест не прокручивается: он занимает ровно видимую высоту (var(--viewport-h) = стабильная высота Telegram),
+  // а схема забирает остаток. Высоту MainButton мы НЕ вычитаем: Telegram уже сам уменьшает область приложения.
+  const fixed = pathname.startsWith("/booking");
 
   // Системная кнопка «Назад» Telegram и видимая кнопка вызывают один и тот же goBack.
   // Обработчик регистрируем один раз (через ref), а показываем/скрываем по canGoBack:
@@ -35,7 +38,7 @@ function Shell() {
   }, [pathname]);
 
   return (
-    <div className={styles.app}>
+    <div className={`${styles.app} ${fixed ? styles.appFixed : ""}`}>
       <BackButton />
       <main className={styles.main}>
         <Outlet /> {/* сюда react-router подставляет текущую страницу */}

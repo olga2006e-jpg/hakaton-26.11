@@ -26,6 +26,29 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Текст ошибки из ответа backend. Строка (HTTPException) показывается как есть. Ошибки проверки данных (422) FastAPI
+ * присылает списком {msg, loc}: собираем из них читаемое сообщение, убирая служебный префикс Pydantic.
+ */
+function describeError(status: number, detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const msgs = detail
+      .map((d) => {
+        if (!d || typeof d !== "object") return "";
+        const { msg, loc } = d as { msg?: unknown; loc?: unknown };
+        if (typeof msg !== "string") return "";
+        const text = msg.replace(/^Value error,\s*/i, "").trim();
+        // имя поля из loc (["body", "duration_minutes"]) помогает понять, что поправить
+        const field = Array.isArray(loc) ? loc[loc.length - 1] : undefined;
+        return typeof field === "string" && field !== "body" ? `${field}: ${text}` : text;
+      })
+      .filter(Boolean);
+    if (msgs.length > 0) return `Проверьте данные: ${[...new Set(msgs)].join("; ")}`;
+  }
+  return `Ошибка сервера (${status})`;
+}
+
 // Generic-функция: <T> — тип, который вернёт запрос (подставляется при вызове)
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -47,8 +70,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    const detail = body?.detail;
-    const message = typeof detail === "string" ? detail : `Ошибка сервера (${res.status})`;
+    const message = describeError(res.status, body?.detail);
     throw new ApiError(res.status, message, body);
   }
   return res.json() as Promise<T>;

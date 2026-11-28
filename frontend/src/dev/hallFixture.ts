@@ -24,6 +24,8 @@ export function fixtureLayout(): HallLayout {
       kind: s.kind,
       tables: s.tables as HallLayout["sectors"][number]["tables"],
       seats: (s.seats as RefSeat[]).map((x) => ({ id: x.id, center: x.center })), // без цен и занятости: это не геометрия
+      transform: s.transform as HallLayout["sectors"][number]["transform"],
+      local_bounds: s.local_bounds as HallLayout["sectors"][number]["local_bounds"],
     })),
   };
 }
@@ -35,5 +37,5 @@ export function fixtureInventory(): SeatInventory {
       seats[x.id] = { status: x.reference_unavailable ? "taken" : "free", price_minor: x.reference_price_rub * 100 };
     }
   }
-  return { currency: "RUB", seats };
+  return { source: "fixture", currency: "RUB", seats };
 }

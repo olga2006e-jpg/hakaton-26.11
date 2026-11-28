@@ -67,7 +67,7 @@ h2,
 h3 {
   font-family: var(--font-display);
   font-weight: 400;
-  line-height: var(--lh-display);
+  line-height: var(--lh-display); word-spacing: var(--ws-display);
   text-transform: uppercase;
   letter-spacing: 0;
   font-size: 9px;
@@ -108,7 +108,7 @@ button { cursor: pointer; background: none; border: none; }
   padding-bottom: 10px;
   margin-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  line-height: var(--lh-display);
+  line-height: var(--lh-display); word-spacing: var(--ws-display);
 }
 
 .muted { color: var(--muted); }

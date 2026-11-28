@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import FitTitle from "./FitTitle";
 import styles from "./ui.module.css";
 
 interface Props {
@@ -12,7 +13,9 @@ export default function PageHeader({ title, subtitle, action }: Props) {
   return (
     <header className={styles.pageHeader}>
       <div className={styles.pageHeaderRow}>
-        <h1 className={styles.pageTitle}>{title}</h1>
+        <FitTitle as="h1" className={styles.pageTitle} max={14}>
+          {title}
+        </FitTitle>
         {action}
       </div>
       {subtitle && <p className={styles.pageSubtitle}>{subtitle}</p>}

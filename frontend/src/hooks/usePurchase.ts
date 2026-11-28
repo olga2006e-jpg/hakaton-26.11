@@ -29,6 +29,8 @@ export interface PurchaseInput {
   /** Сумма, которую видит зритель (в минимальных единицах); backend её не принимает, мы лишь сверяем ответ */
   expectedTotalMinor: number;
   currency: string;
+  /** Места/цены — статичные тестовые данные (dev-фикстура): по ним покупка разрешена только в тестовом режиме */
+  staticSource?: boolean;
 }
 
 
@@ -92,6 +94,11 @@ export function usePurchase() {
       }
       inFlight.current = true;
       try {
+        // Статичные данные не должны превращаться в настоящую транзакцию
+        if (input.staticSource && !config.paymentTestMode) {
+          setPhase({ kind: "error", message: "Покупка недоступна: используются тестовые данные." });
+          return;
+        }
         if (!invoicesSupported()) {
           setPhase({ kind: "error", message: "Оплатить можно только в приложении Telegram." });
           return;
@@ -125,13 +132,20 @@ export function usePurchase() {
         }
         if (!alive.current) return;
 
-        // Сумму и валюту определил backend. Если они не совпали с тем, что видит зритель, оплату не открываем.
-        if (config.paymentTestMode && order.test_mode !== true) {
+        // Режим оплаты backend должен совпадать с настройкой приложения: тестовый фронтенд не должен работать с боевым
+        // сервером, а боевой — показывать тестовые счета. Иначе оплату не открываем, заказ отменяем.
+        if (Boolean(order.test_mode) !== config.paymentTestMode) {
           void api.purchase.cancelOrder(order.order_id).catch(() => undefined);
           key.current = null;
-          setPhase({ kind: "error", message: "Тестовая оплата не настроена." });
+          setPhase({
+            kind: "error",
+            message: config.paymentTestMode
+              ? "Тестовая оплата не настроена."
+              : "Режим оплаты не совпадает с настройками приложения. Покупка остановлена.",
+          });
           return;
         }
+        // Сумму и валюту определил backend. Если они не совпали с тем, что видит зритель, оплату не открываем.
         if (order.currency !== input.currency || order.total_minor !== input.expectedTotalMinor) {
           void api.purchase.cancelOrder(order.order_id).catch(() => undefined);
           key.current = null;

@@ -13,8 +13,14 @@
   /* Onder: только начертание 400, нет ₽ · × – … — недостающие знаки берутся из Cygre (следующий в списке) */
   --font-display: "Onder", "Cygre Display Fallback", "Cygre", "Arial Narrow", "Helvetica Neue", sans-serif;
   --font-body: "Cygre", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Межстрочный интервал для Onder: у шрифта высокие заглавные, при 1.3 строки касались друг друга */
-  --lh-display: 1.5;
+  /*
+   * Межстрочный интервал Onder. Метрики файла (ед./1000 em): высота заглавных 1172, «Ё» поднимается до 1536,
+   * «Д Ц Щ» уходят под строку до −258. Чтобы «Щ» верхней строки не касалась «Ё/Й» нижней, нужен интервал не меньше
+   * (1536 + 258) / 1000 = 1.794 → берём 1.8. Меньшие значения давали наложение строк на реальном iPhone.
+   */
+  --lh-display: 1.8;
+  /* Пробел у Onder визуально «слипается» с однобуквенными словами («К афише») — добавляем воздух */
+  --ws-display: 0.25em;
 
   /* ---------- Светлая тема: фирменный кремовый фон поверх белого Telegram ---------- */
   --bg: #fbf6f0;
@@ -39,7 +45,7 @@
   --tap: 48px; /* минимальная зона нажатия для пальца */
   --page-x: 16px;
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
-  --viewport-h: var(--tg-viewport-stable-height, 100vh);
+  --viewport-h: var(--tg-viewport-stable-height, 100dvh);
 
   color-scheme: light;
 }

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api } from "../api/client";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ApiError, api } from "../api/client";
+import type { HallLayout, SeatInventory } from "../api/types";
 import HallMap from "../components/HallMap/HallMap";
 import { useBackOverride } from "../components/Layout/BackContext";
 import Button from "../components/ui/Button";
-import Chips from "../components/ui/Chips";
+import FitTitle from "../components/ui/FitTitle";
 import Icon from "../components/ui/Icon";
 import PageHeader from "../components/ui/PageHeader";
 import { EmptyState, ErrorState, Skeleton } from "../components/ui/States";
@@ -12,12 +13,27 @@ import { config } from "../config";
 import { useAsync } from "../hooks/useAsync";
 import { usePurchase } from "../hooks/usePurchase";
 import { haptic, isInTelegram, mainButton } from "../telegram/webapp";
-import { formatDateTime, formatDayMonth, formatPrice, formatTime, formatWeekday, plural } from "../utils/format";
-import { indexSeats, isFree, minorToMajor, priceTiers, sectorTitles } from "../utils/hall";
+import { formatDateTime, formatPrice, plural } from "../utils/format";
+import { indexSeats, isFree, minorToMajor, priceTiers, sectorTitles, tierColor } from "../utils/hall";
 import { MAX_TICKETS, isBuyable, upcoming } from "../utils/shows";
 import styles from "./pages.module.css";
 
 const money = (minor: number) => formatPrice(minorToMajor(minor));
+
+/**
+ * Схема и места сеанса. Сначала схема: если её нет (backend ещё не отдаёт зал → 404/501, либо для сеанса схемы нет),
+ * места не запрашиваем и показываем «Схема зала недоступна», а не сырую ошибку сервера.
+ */
+async function loadHall(perfId: number): Promise<[HallLayout, SeatInventory] | [null, null]> {
+  try {
+    const layout = await api.purchase.getHall(perfId);
+    if (!layout) return [null, null];
+    return [layout, await api.purchase.getSeats(perfId)];
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 501)) return [null, null];
+    throw e;
+  }
+}
 
 /**
  * Выбор мест и покупка на одном экране: схема зала → список выбранных мест и итог → «Купить»
@@ -26,19 +42,20 @@ const money = (minor: number) => formatPrice(minorToMajor(minor));
 export default function BookingPage() {
   const { id } = useParams();
   const showId = Number(id);
-  const [params, setParams] = useSearchParams(); // ?perf=12
+  const [params] = useSearchParams(); // ?perf=12
   const navigate = useNavigate();
   const { data: show, loading, error, reload } = useAsync(() => api.getShow(showId), [showId]);
 
+  // Сеанс выбирают на экране спектакля и передают в адресе ?perf=. Здесь его не меняют: «Назад» возвращает к выбору.
   const sessions = useMemo(() => upcoming(show?.performances).filter(isBuyable), [show]);
   const wantedPerf = Number(params.get("perf")) || undefined;
-  const perf = sessions.find((p) => p.id === wantedPerf) ?? sessions[0];
+  const perf = sessions.find((p) => p.id === wantedPerf);
 
   // Схема и места конкретного сеанса. Пока покупка не включена, ничего не запрашиваем.
   const hall = useAsync(
     () =>
       perf && config.purchasingEnabled
-        ? Promise.all([api.purchase.getHall(perf.id), api.purchase.getSeats(perf.id)])
+        ? loadHall(perf.id)
         : Promise.resolve(null),
     [perf?.id, config.purchasingEnabled],
   );
@@ -97,6 +114,8 @@ export default function BookingPage() {
       if (!inventory) return;
       setInspect(seatId);
       if (!direct || busy || confirmed) return;
+      // Любое действие с местами убирает прежнее сообщение об ошибке/отмене (оно не должно висеть и повторяться)
+      if (phase.kind === "error" || phase.kind === "cancelled" || phase.kind === "failed") purchase.reset();
       if (selected.has(seatId)) {
         haptic.selection();
         setPicked((cur) => cur.filter((x) => x !== seatId));
@@ -115,7 +134,7 @@ export default function BookingPage() {
       setNotice("");
       setPicked((cur) => [...cur, seatId]);
     },
-    [inventory, busy, confirmed, selected, filters, picked.length],
+    [inventory, busy, confirmed, selected, filters, picked.length, phase.kind, purchase],
   );
 
   const toggleFilter = (price: number) => {
@@ -131,7 +150,7 @@ export default function BookingPage() {
   const startBuy = useCallback(() => {
     if (!inventory || picked.length === 0) return;
     setNotice("");
-    void purchase.start({ perfId: perf!.id, seatIds: picked, expectedTotalMinor: totalMinor, currency: inventory.currency });
+    void purchase.start({ perfId: perf!.id, seatIds: picked, expectedTotalMinor: totalMinor, currency: inventory.currency, staticSource: inventory.source === "fixture" });
   }, [inventory, picked, perf, totalMinor, purchase]);
   const startRef = useRef(startBuy);
   startRef.current = startBuy;
@@ -154,8 +173,6 @@ export default function BookingPage() {
 
   // «Назад» с экрана подтверждения — на афишу, а не обратно к схеме
   useBackOverride(confirmed ? () => navigate("/", { replace: true }) : null);
-
-  const changeSession = (perfId: number) => setParams(new URLSearchParams({ perf: String(perfId) }), { replace: true });
 
   // ---------- Состояния экрана ----------
   const header = (
@@ -182,6 +199,8 @@ export default function BookingPage() {
       </div>
     );
   }
+  // Нет выбранного сеанса (прямая ссылка без ?perf= или сеанс уже недоступен) — просим выбрать его на экране спектакля
+  if (show && !perf && sessions.length > 0) return <Navigate to={`/show/${showId}`} replace />;
   if (!show || !perf) {
     return (
       <div className="page">
@@ -298,86 +317,89 @@ export default function BookingPage() {
   const inspectedInv = inspect ? inventory.seats[inspect] : undefined;
   const inspectedState = inspect && selected.has(inspect) ? "выбрано" : inspectedInv?.status === "free" ? "свободно" : "занято";
 
+  const tierColors = tiers.map((p, i) => tierColor(layout, p, i));
+
   return (
-    <div className="page">
-      {header}
-
-      {sessions.length > 1 && (
-        <Chips
-          label="Сеанс"
-          value={String(perf.id)}
-          onChange={(v) => changeSession(Number(v))}
-          options={sessions.map((p) => ({
-            value: String(p.id),
-            label: `${formatDayMonth(p.starts_at)} · ${formatWeekday(p.starts_at)} ${formatTime(p.starts_at)}`,
-          }))}
-        />
-      )}
-      <p className={styles.sessionLine}>
-        {formatDayMonth(perf.starts_at)}, {formatWeekday(perf.starts_at)}, {formatTime(perf.starts_at)}
-      </p>
-
-      {(config.devHallFixture || config.paymentTestMode) && (
-        <p className={styles.demoNote} role="note">
-          {config.devHallFixture ? "Тестовая схема: покупка недоступна." : "Тестовый режим: реальные билеты не выдаются."}
+    <div className={styles.seatScreen}>
+      {/* Компактная шапка: название и дата сеанса один раз; сеанс выбирают на предыдущем экране */}
+      <header className={styles.seatHead}>
+        <FitTitle as="h1" className={styles.seatTitle} max={10}>
+          {show.title}
+        </FitTitle>
+        <p className={styles.seatMeta}>
+          <span>{formatDateTime(perf.starts_at)}</span>
+          {/* Компактная правдивая метка вместо большого баннера: статичная dev-схема или тестовые платежи */}
+          {(config.devHallFixture || config.paymentTestMode) && (
+            <span className={styles.testPill}>{config.devHallFixture ? "Тестовая схема" : "Тестовый режим"}</span>
+          )}
         </p>
-      )}
+      </header>
 
-      {/* Ценовые категории: можно выбрать несколько, остальные места приглушаются */}
+      {/* Пять ценовых категорий видны сразу (переносятся на вторую строку); ничего не выбрано = показаны все */}
       <div className={styles.priceFilters} role="group" aria-label="Цена места">
-        <button type="button" className={styles.priceChip} aria-pressed={filters.size === 0} onClick={() => setFilters(new Set())}>
-          Все цены
-        </button>
         {tiers.map((p, i) => (
-          <button key={p} type="button" className={styles.priceChip} data-price={p} aria-pressed={filters.has(p)} onClick={() => toggleFilter(p)}>
-            <span className={styles.priceDot} style={{ background: `var(--tier-${i % 5}, currentColor)` }} aria-hidden="true" />
+          <button
+            key={p}
+            type="button"
+            className={styles.priceChip}
+            data-price={p}
+            aria-pressed={filters.has(p)}
+            style={{ "--c": tierColors[i] } as React.CSSProperties}
+            onClick={() => toggleFilter(p)}
+          >
+            {filters.has(p) ? <Icon name="check" size={13} /> : <span className={styles.priceDot} aria-hidden="true" />}
             {money(p)}
           </button>
         ))}
       </div>
 
-      <div className={styles.hallWrap}>
-        <HallMap layout={layout} inventory={inventory} selected={selected} filters={filters} onSeat={onSeat} />
-      </div>
+      <HallMap layout={layout} inventory={inventory} selected={selected} filters={filters} onSeat={onSeat} />
 
-      <p className={styles.seatInfo} role="status" aria-live="polite" data-testid="seat-info">
-        {inspected && inspectedInv
-          ? `${titles[inspected.sector.id]}${inspected.seat.label ? `, ${inspected.seat.label}` : ""} · ${money(inspectedInv.price_minor)} · ${inspectedState}`
-          : "Нажмите на место, чтобы увидеть цену."}
-      </p>
-
-      <div className="sticky-cta" style={{ marginTop: 14 }}>
+      <div className={styles.seatBar}>
+        {/* Информация о месте появляется после нажатия; пока места не трогали, строка не занимает высоту */}
+        <p className={styles.seatInfo} role="status" aria-live="polite" data-testid="seat-info">
+          {inspected && inspectedInv
+            ? `${titles[inspected.sector.id]}${inspected.seat.label ? `, ${inspected.seat.label}` : ""} · ${money(inspectedInv.price_minor)} · ${inspectedState}`
+            : ""}
+        </p>
         {(phaseMessage || notice) && (
           <p className={`${styles.limit} ${isProblem ? styles.problem : ""}`} role={isProblem ? "alert" : "status"} aria-live="polite" data-testid="purchase-message">
             {phaseMessage || notice}
           </p>
         )}
+
         {picked.length > 0 ? (
-          <ul className={styles.pickedChips} aria-label="Выбранные места" data-testid="picked-list">
-            {picked.map((sid) => {
-              const ref = seatIndex.get(sid)!;
-              const label = ref.seat.label || titles[ref.sector.id];
-              return (
-                <li key={sid}>
-                  <button type="button" disabled={busy} data-picked={sid} aria-label={`Убрать место: ${label}, ${money(inventory.seats[sid].price_minor)}`} onClick={() => onSeat(sid, true)}>
-                    <span>
-                      {label} · {money(inventory.seats[sid].price_minor)}
-                    </span>
-                    <Icon name="close" size={14} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-        <div className={styles.pickedLine} data-testid="picked">
-          <span>
-            {picked.length
-              ? `${picked.length} ${plural(picked.length, ["место", "места", "мест"])}`
-              : "Места не выбраны"}
-          </span>
-          <strong data-testid="total">{picked.length ? money(totalMinor) : "—"}</strong>
-        </div>
+          <details className={styles.sel} data-testid="picked">
+            <summary>
+              <span>
+                {picked.length} {plural(picked.length, ["место", "места", "мест"])}
+              </span>
+              <strong data-testid="total">{money(totalMinor)}</strong>
+              <Icon name="chevron" size={16} />
+            </summary>
+            <ul className={styles.pickedList} aria-label="Выбранные места" data-testid="picked-list">
+              {picked.map((sid) => {
+                const ref = seatIndex.get(sid)!;
+                const label = ref.seat.label || titles[ref.sector.id];
+                return (
+                  <li key={sid}>
+                    <span>{label}</span>
+                    <span>{money(inventory.seats[sid].price_minor)}</span>
+                    <button type="button" disabled={busy} data-picked={sid} aria-label={`Убрать место: ${label}, ${money(inventory.seats[sid].price_minor)}`} onClick={() => onSeat(sid, true)}>
+                      <Icon name="close" size={14} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        ) : (
+          <div className={styles.selEmpty} data-testid="picked">
+            <span>Места не выбраны</span>
+            <strong data-testid="total">—</strong>
+          </div>
+        )}
+
         {phase.kind === "delayed" ? (
           <Button block onClick={purchase.recheck}>
             Проверить ещё раз

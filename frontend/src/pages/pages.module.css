@@ -22,7 +22,7 @@
   padding-top: 10px;
   border-top: 1px solid var(--line-soft);
 }
-.totalRow strong { font-family: var(--font-display); font-size: 14px; font-weight: 400; line-height: var(--lh-display); }
+.totalRow strong { font-family: var(--font-display); font-size: 14px; font-weight: 400; line-height: var(--lh-display); word-spacing: var(--ws-display); }
 
 .notice {
   display: flex;
@@ -55,8 +55,6 @@
 .done p { color: var(--muted); margin-bottom: 18px; }
 .actions { display: flex; flex-direction: column; gap: 8px; }
 
-.selectedInfo { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 10px; }
-.selectedInfo strong { font-weight: 700; }
 
 /* ---------- О театре ---------- */
 .prose { display: flex; flex-direction: column; gap: 10px; }
@@ -128,52 +126,79 @@
 .fieldHint { color: var(--muted); font-size: 12px; line-height: 1.4; }
 
 /* ---------- Выбор мест ---------- */
-.sessionLine { margin-top: 10px; font-size: 14px; font-weight: 700; }
-.demoNote {
-  margin: 12px 0 16px;
-  padding: 10px 12px;
-  background: var(--surface-2);
-  border-left: 3px solid var(--accent-ink);
-  font-size: 13px;
-  line-height: 1.45;
-}
-.pickedLine { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-.pickedLine strong { font-family: var(--font-display); font-size: 13px; font-weight: 400; line-height: var(--lh-display); white-space: nowrap; }
-.pickedHint { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
-.limit { min-height: 0; font-size: 12px; color: var(--accent-ink); font-weight: 700; }
-.limit:empty { display: none; }
 .seatList { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .seatList li { display: flex; justify-content: space-between; gap: 12px; }
 
 /* ---------- Схема зала и покупка ---------- */
-.priceFilters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px calc(var(--page-x) * -1) 10px; padding: 2px var(--page-x); }
-.priceFilters::-webkit-scrollbar { display: none; }
-.priceChip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-pill);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--surface);
-}
-.priceChip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.priceDot { width: 10px; height: 10px; border-radius: 50%; }
-.hallWrap, .priceFilters { --tier-0: #3f7fb0; --tier-1: #2f9a8a; --tier-2: #b8861b; --tier-3: #d0602a; --tier-4: #ad283c; }
-:global([data-theme="dark"]) .priceFilters { --tier-0: #6fa8d8; --tier-1: #56c2b0; --tier-2: #e0aa45; --tier-3: #f08a58; --tier-4: #ee7285; }
-.seatInfo { margin-top: 10px; min-height: 22px; font-size: 13px; font-weight: 600; line-height: 1.4; }
-.pickedChips { list-style: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; padding-bottom: 2px; }
-.pickedChips::-webkit-scrollbar { display: none; }
-.pickedChips button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--surface); }
-.problem { color: var(--accent-ink); }
 .done { text-align: center; padding: 28px 16px; border: 1px solid var(--line); background: var(--surface); }
 .doneIcon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--success); color: #fff; margin-bottom: 14px; }
 .done h2 { margin-bottom: 8px; }
 .done p { color: var(--muted); margin-bottom: 14px; }
 .doneTotal { font-weight: 700; color: var(--text) !important; }
 .testNote { font-size: 13px; color: var(--accent-ink) !important; }
+
+/* ---------- Экран выбора мест: вся высота доступной области, схема занимает остаток ---------- */
+.seatScreen {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px var(--page-x) calc(8px + var(--safe-bottom));
+}
+.seatHead { flex: 0 0 auto; }
+.seatTitle { font-size: 10px; line-height: var(--lh-display); word-spacing: var(--ws-display); overflow-wrap: break-word; }
+.seatMeta { margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); line-height: 1.35; }
+.testPill { padding: 1px 8px; border: 1px solid var(--accent-ink); border-radius: var(--radius-pill); color: var(--accent-ink); font-size: 11px; font-weight: 700; }
+
+.priceFilters { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.priceChip {
+  --c: var(--accent-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--surface);
+}
+.priceChip[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
+.priceChip[aria-pressed="true"] svg { color: var(--c); }
+.priceDot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+
+.seatBar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
+.seatInfo { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--muted); }
+.seatInfo:empty { display: none; }
+.limit { font-size: 12px; font-weight: 700; line-height: 1.35; }
+.limit:empty { display: none; }
+.problem { color: var(--accent-ink); }
+
+.sel summary, .selEmpty { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; font-weight: 700; list-style: none; cursor: pointer; }
+.selEmpty { cursor: default; color: var(--muted); font-weight: 600; }
+.sel summary::-webkit-details-marker { display: none; }
+.sel summary > span, .selEmpty > span { flex: 1 1 auto; }
+.sel summary strong, .selEmpty strong { font-family: var(--font-display); font-size: 13px; font-weight: 400; line-height: var(--lh-display); word-spacing: var(--ws-display); white-space: nowrap; }
+.sel summary svg { color: var(--muted); transition: transform 0.2s; transform: rotate(-90deg); }
+.sel[open] summary svg { transform: rotate(90deg); }
+.pickedList { list-style: none; max-height: 26vh; overflow-y: auto; margin-bottom: 4px; }
+.pickedList li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; border-top: 1px solid var(--line-soft); }
+.pickedList li > span:first-child { flex: 1 1 auto; min-width: 0; }
+.pickedList li > span:nth-child(2) { font-weight: 700; white-space: nowrap; }
+.pickedList button { width: 32px; height: 32px; display: grid; place-items: center; color: var(--muted); }
+
+/* Экран спектакля: меньше пустоты по краям */
+.showPage { padding-top: 12px; }
+.selectedLine { margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.4; }
+.selectedLine strong { font-weight: 700; }
+
+@media (max-width: 360px) {
+  .priceChip { min-height: 30px; padding: 0 8px; font-size: 12px; gap: 5px; }
+  .seatScreen { gap: 6px; padding-top: 4px; }
+}

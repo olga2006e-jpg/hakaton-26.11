@@ -1,0 +1,53 @@
+import { useLayoutEffect, useRef, useState, type ElementType } from "react";
+
+interface Props {
+  as?: ElementType;
+  className?: string;
+  /** Желаемый размер шрифта, px */
+  max: number;
+  /** Нижняя граница, px: ниже не уменьшаем (дальше слово перенесётся, но только если иначе никак) */
+  min?: number;
+  children: string;
+}
+
+/**
+ * Заголовок Onder, который не режет слова посередине. Onder очень широкий (у «Н» ширина 1.88 em), поэтому длинное слово
+ * вроде «Электрификация» не помещается в экран телефона при обычном размере. Мы измеряем самое длинное слово и при
+ * необходимости уменьшаем шрифт ровно настолько, чтобы оно поместилось в одну строку (но не меньше `min`).
+ */
+export default function FitTitle({ as: Tag = "h1", className, max, min = 8, children }: Props) {
+  const ref = useRef<HTMLElement>(null);
+  const [size, setSize] = useState(max);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const measure = () => {
+      const avail = el.clientWidth;
+      if (avail <= 0) return;
+      ctx.font = `${max}px ${getComputedStyle(el).fontFamily}`;
+      const widest = Math.max(...children.toUpperCase().split(/\s+/).map((w) => ctx.measureText(w).width), 1);
+      const next = Math.max(min, Math.min(max, Math.floor(max * (avail / widest) * 0.97 * 10) / 10));
+      setSize((cur) => (Math.abs(cur - next) < 0.15 ? cur : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    // Шрифты подгружаются позже первого рендера — после загрузки меряем заново
+    void document.fonts?.ready.then(measure);
+    document.fonts?.addEventListener?.("loadingdone", measure);
+    return () => {
+      ro.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", measure);
+    };
+  }, [children, max, min]);
+
+  return (
+    <Tag ref={ref} className={className} style={{ fontSize: `${size}px` }}>
+      {children}
+    </Tag>
+  );
+}

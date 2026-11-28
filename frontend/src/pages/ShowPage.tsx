@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import ShowDetails, { ShowDetailsSkeleton } from "../components/ShowDetails/ShowDetails";
 import Button from "../components/ui/Button";
 import { EmptyState, ErrorState } from "../components/ui/States";
 import { useAsync } from "../hooks/useAsync";
+import { haptic, isInTelegram, mainButton } from "../telegram/webapp";
 import { formatDateTime, formatPrice } from "../utils/format";
 import { isBuyable, upcoming } from "../utils/shows";
 import { config } from "../config";
@@ -21,6 +22,34 @@ export default function ShowPage() {
   useEffect(() => {
     if (show) setSelectedId(upcoming(show.performances).find(isBuyable)?.id ?? null);
   }, [show]);
+
+  const selectedPerf = show?.performances.find((p) => p.id === selectedId);
+  const canOpen = !!selectedPerf && config.purchasingEnabled;
+  const goSeats = () => {
+    // Защита: пока покупка не включена, переход к местам невозможен ни кнопкой, ни обработчиком MainButton
+    if (!config.purchasingEnabled || !selectedPerf || !show) return;
+    navigate(`/booking/${show.id}?perf=${selectedPerf.id}`);
+  };
+  const goRef = useRef(goSeats);
+  goRef.current = goSeats;
+
+  // Нативная MainButton Telegram: «Выбрать места». В обычном браузере вместо неё — HTML-кнопка внизу.
+  const nativeMain = isInTelegram() && mainButton.available();
+  const mainVisible = nativeMain && !!selectedPerf;
+  useEffect(() => {
+    if (!mainVisible) return;
+    const onMain = () => {
+      haptic.impact("light");
+      goRef.current();
+    };
+    mainButton.show(onMain);
+    return () => mainButton.hide(onMain);
+  }, [mainVisible]);
+  useEffect(() => {
+    if (mainVisible) {
+      mainButton.set({ text: config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется", active: config.purchasingEnabled, progress: false });
+    }
+  }, [mainVisible]);
 
   if (loading) {
     return (
@@ -52,24 +81,32 @@ export default function ShowPage() {
   const selected = show.performances.find((p) => p.id === selectedId);
 
   return (
-    <div className="page">
-      <ShowDetails show={show} selectedId={selectedId} onSelect={(p) => setSelectedId(p.id)} />
+    <div className={`page ${styles.showPage}`}>
+      <ShowDetails
+        show={show}
+        selectedId={selectedId}
+        onSelect={(p) => setSelectedId(p.id)}
+        afterSessions={
+          selected ? (
+            <p className={styles.selectedLine}>
+              <strong>{formatDateTime(selected.starts_at)}</strong>
+              {selected.min_price != null && <span className="muted">от {formatPrice(selected.min_price)}</span>}
+            </p>
+          ) : upcoming(show.performances).length > 0 ? (
+            <p className="muted small" style={{ marginTop: 8 }}>
+              Билетов на эти сеансы нет.
+            </p>
+          ) : null
+        }
+      />
 
-      <div className="sticky-cta" style={{ marginTop: 16 }}>
-        {selected && (
-          <div className={styles.selectedInfo}>
-            <strong>{formatDateTime(selected.starts_at)}</strong>
-            {selected.min_price != null && <span className="muted">от {formatPrice(selected.min_price)}</span>}
-          </div>
-        )}
-        <Button
-          block
-          disabled={!selected || !config.purchasingEnabled}
-          onClick={() => navigate(`/booking/${show.id}?perf=${selected!.id}`)}
-        >
-          {!selected ? "Нет билетов в продаже" : config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется"}
-        </Button>
-      </div>
+      {!nativeMain && (
+        <div className="sticky-cta" style={{ marginTop: 12 }}>
+          <Button block disabled={!canOpen} onClick={goSeats}>
+            {!selected ? "Нет билетов в продаже" : config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -40,7 +40,9 @@
 .title {
   font-size: 11px;
   line-height: var(--lh-display);
-  overflow-wrap: anywhere; /* длинные названия переносятся, а не вылезают за карточку */
+  overflow-wrap: break-word; /* слова не режем посередине; перенос внутри слова — только если оно не помещается вовсе */
+  word-break: normal;
+  hyphens: none;
 }
 
 .date { font-size: 13px; font-weight: 700; line-height: 1.3; }

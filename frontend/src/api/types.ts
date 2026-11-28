@@ -19,6 +19,15 @@ export interface CastMember {
   actor: string;
 }
 
+/** Участник постановочной группы: роль, имя, пояснение и портрет (только утверждённые изображения) */
+export interface ProductionCredit {
+  role: string;
+  name: string;
+  /** Звание, отличие или пояснение, например «заслуженный деятель…» */
+  note?: string | null;
+  photo_url?: string | null;
+}
+
 export interface Show {
   id: number;
   title: string;
@@ -37,6 +46,11 @@ export interface Show {
   author: string;
   director: string;
   cast: CastMember[];
+  /**
+   * Постановочная группа (необязательно, обратно совместимо). Если backend пока не присылает credits,
+   * экран собирает список из author и director. Новое хранимое поле согласуется с backend-командой.
+   */
+  credits?: ProductionCredit[] | null;
   is_active: boolean;
   sort_order: number;
   rating_yandex?: number | null;
@@ -96,9 +110,16 @@ export interface HallTable {
 export interface HallSector {
   id: string;
   label_ru: string;
+  /** "tables" — места вокруг круглых столов (круглые маркеры), "rows" — обычные ряды (квадратные маркеры) */
   kind?: string;
   tables: HallTable[];
   seats: HallSeat[];
+  /**
+   * Фон сектора (скруглённая плашка): прямоугольник local_bounds, расположенный преобразованием transform
+   * (сдвиг x,y и поворот rotation_deg вокруг начала координат) — так он лежит в файле-образце.
+   */
+  transform?: { x: number; y: number; rotation_deg: number } | null;
+  local_bounds?: { x: number; y: number; width: number; height: number } | null;
 }
 
 /** Геометрия зала конкретного сеанса (статичная, без цен и занятости). У разных сеансов может быть разная. */
@@ -106,14 +127,19 @@ export interface HallLayout {
   schema_version: number;
   stage: { label_ru: string; label_position: Point };
   exit?: { label_ru: string; label_position: Point } | null;
+  /** Контуры сцены и препятствий; смежные со сценой контуры образуют её силуэт (у образца — «Т») */
   obstacles: { polygon: Point[] }[];
   sectors: HallSector[];
+  /** Цвета ценовых категорий (ключ — price_minor, значение — #RRGGBB). Если не заданы, берётся запасная палитра. */
+  price_tier_colors?: Record<string, string> | null;
 }
 
 export type SeatStatus = "free" | "taken" | "held";
 
 /** Живая доступность и авторитетные цены (меняются, запрашиваются отдельно от геометрии) */
 export interface SeatInventory {
+  /** "fixture" — статичные тестовые данные (только разработка): по ним покупка запрещена, кроме тестового режима */
+  source?: "live" | "fixture";
   currency: string; // "RUB"
   seats: Record<string, { status: SeatStatus; price_minor: number }>; // цена в минимальных единицах (копейки)
 }

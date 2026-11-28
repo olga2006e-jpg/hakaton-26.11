@@ -7,3 +7,7 @@
 .main {
   flex: 1;
 }
+
+/* Экран без прокрутки страницы (выбор мест): высота = видимая область, содержимое делит её flex-ом */
+.appFixed { height: var(--viewport-h); min-height: 0; overflow: hidden; }
+.appFixed .main { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }

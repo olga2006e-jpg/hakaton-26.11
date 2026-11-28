@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import type { Performance, ShowWithPerformances } from "../../api/types";
+import { useState, type ReactNode } from "react";
+import type { Performance, ProductionCredit, ShowWithPerformances } from "../../api/types";
 import { haptic } from "../../telegram/webapp";
 import {
   formatDayMonth,
@@ -9,9 +9,11 @@ import {
   formatWeekday,
   sceneLabel,
 } from "../../utils/format";
-import { shareShow, showDeepLink } from "../../utils/links";
+import { buildCredits } from "../../utils/credits";
+import { resolvePosterUrl } from "../../utils/posters";
 import { isBuyable, showBadges, upcoming } from "../../utils/shows";
 import Badges from "../ui/Badges";
+import FitTitle from "../ui/FitTitle";
 import Icon from "../ui/Icon";
 import { Skeleton } from "../ui/States";
 import Poster from "../Poster/Poster";
@@ -21,10 +23,12 @@ interface Props {
   show: ShowWithPerformances;
   selectedId: number | null;
   onSelect: (perf: Performance) => void;
+  /** Строка под списком сеансов (выбранный сеанс и цена) */
+  afterSessions?: ReactNode;
 }
 
 /** Сворачиваемый раздел на нативных <details>/<summary>: доступен с клавиатуры и для скринридеров, закрыт по умолчанию */
-function Fold({ title, children }: { title: string; children: ReactNode }) {
+function Fold({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <details className={styles.fold}>
       <summary>
@@ -36,29 +40,47 @@ function Fold({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default function ShowDetails({ show, selectedId, onSelect }: Props) {
+/** Портрет участника: только утверждённые изображения; если файл не открылся — просто не показываем */
+function CreditPhoto({ src, name }: { src: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  const url = resolvePosterUrl(src);
+  if (!url || failed) return null;
+  return <img className={styles.creditPhoto} src={url} alt={`Портрет: ${name}`} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
+
+function CreditsList({ items }: { items: ProductionCredit[] }) {
+  return (
+    <ul className={styles.credits} data-testid="credits">
+      {items.map((c, i) => (
+        <li key={`${c.role}-${c.name}-${i}`}>
+          {c.photo_url ? <CreditPhoto src={c.photo_url} name={c.name} /> : null}
+          <div className={styles.creditText}>
+            <span className={styles.creditRole}>{c.role}</span>
+            <strong className={styles.creditName}>{c.name}</strong>
+            {c.note ? <span className={styles.creditNote}>{c.note}</span> : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function ShowDetails({ show, selectedId, onSelect, afterSessions }: Props) {
   const sessions = upcoming(show.performances);
+  const credits = buildCredits(show);
   const paragraphs = [show.short_description, ...show.description.split(/\n{2,}/)].filter(
     (t, i, a) => t.trim() && a.indexOf(t) === i,
   );
 
   return (
     <div>
-      {/* ---------- Постер, название, главное о спектакле ---------- */}
+      {/* ---------- Постер + главное о спектакле (бейджи и факты рядом), название — на всю ширину ---------- */}
       <div className={styles.top}>
         <div className={styles.hero}>
           <Poster src={show.poster_url} title={show.title} ratio="3 / 4" priority />
         </div>
-        <div className={styles.head}>
+        <div className={styles.meta}>
           <Badges items={showBadges(show)} />
-          <div className={styles.titleRow}>
-            <h1 className={styles.title}>{show.title}</h1>
-            {showDeepLink(show.id) && (
-              <button className={styles.share} onClick={() => shareShow(show)} aria-label="Поделиться">
-                <Icon name="share" size={18} />
-              </button>
-            )}
-          </div>
           <ul className={styles.facts}>
             {show.genre && <li>{show.genre}</li>}
             <li>{formatDuration(show.duration_minutes)}</li>
@@ -66,6 +88,9 @@ export default function ShowDetails({ show, selectedId, onSelect }: Props) {
           </ul>
         </div>
       </div>
+      <FitTitle as="h1" className={styles.title} max={13}>
+        {show.title}
+      </FitTitle>
 
       {/* ---------- Сеансы ---------- */}
       <section className={styles.sessionsBlock} aria-labelledby="sessions-title">
@@ -113,6 +138,7 @@ export default function ShowDetails({ show, selectedId, onSelect }: Props) {
             })}
           </ul>
         )}
+        {afterSessions}
       </section>
 
       {/* ---------- Второстепенное: свёрнуто по умолчанию, содержимое не удалено ---------- */}
@@ -126,22 +152,16 @@ export default function ShowDetails({ show, selectedId, onSelect }: Props) {
             </div>
           </Fold>
         )}
-        {(show.author || show.director) && (
-          <Fold title="Авторы и постановщики">
-            <dl className={styles.people}>
-              {show.author && (
-                <div>
-                  <dt>Автор</dt>
-                  <dd>{show.author}</dd>
-                </div>
-              )}
-              {show.director && (
-                <div>
-                  <dt>Режиссёр</dt>
-                  <dd>{show.director}</dd>
-                </div>
-              )}
-            </dl>
+        {credits.length > 0 && (
+          <Fold
+            title={
+              <span className={styles.twoLine}>
+                <span>Авторы</span>
+                <span>и постановщики</span>
+              </span>
+            }
+          >
+            <CreditsList items={credits} />
           </Fold>
         )}
         {show.cast.length > 0 && (
@@ -168,11 +188,12 @@ export function ShowDetailsSkeleton() {
         <div className={styles.hero}>
           <Skeleton height={0} style={{ aspectRatio: "3 / 4", height: "auto" }} />
         </div>
-        <div className={styles.head}>
-          <Skeleton width="85%" height={22} />
+        <div className={styles.meta}>
+          <Skeleton width="70%" height={18} />
           <Skeleton width="60%" height={14} />
         </div>
       </div>
+      <Skeleton width="80%" height={22} style={{ marginTop: 10 }} />
       <div className="section">
         <Skeleton height={64} style={{ marginBottom: 8 }} />
         <Skeleton height={64} />

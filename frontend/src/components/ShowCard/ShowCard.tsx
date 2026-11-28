@@ -6,6 +6,7 @@ import { showBadges } from "../../utils/shows";
 import Poster from "../Poster/Poster";
 import Badges from "../ui/Badges";
 import Button from "../ui/Button";
+import FitTitle from "../ui/FitTitle";
 import { Skeleton } from "../ui/States";
 import styles from "./ShowCard.module.css";
 
@@ -27,7 +28,9 @@ export default function ShowCard({ show }: { show: Show }) {
       <div className={styles.body}>
         <Badges items={showBadges(show)} />
         <Link to={`/show/${show.id}`} className={styles.titleLink}>
-          <h2 className={styles.title}>{show.title}</h2>
+          <FitTitle as="h2" className={styles.title} max={11}>
+            {show.title}
+          </FitTitle>
         </Link>
         {show.next_date && (
           <p className={styles.date}>

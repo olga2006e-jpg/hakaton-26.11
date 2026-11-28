@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HallLayout, SeatInventory } from "../../api/types";
 import {
   SEAT_HIT_R,
   SEAT_R,
+  SEAT_SQ,
   hallBounds,
   minorToMajor,
   priceTiers,
-  sectorBounds,
   sectorTitles,
-  stageIndex,
-  type Rect,
+  stageIndexes,
+  tierColor,
 } from "../../utils/hall";
 import { formatPrice } from "../../utils/format";
 import Icon from "../ui/Icon";
@@ -48,7 +48,7 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
   const titles = useMemo(() => sectorTitles(layout), [layout]);
   const tiers = useMemo(() => priceTiers(inventory), [inventory]);
   const tierOf = useMemo(() => new Map(tiers.map((p, i) => [p, i])), [tiers]);
-  const stageIdx = useMemo(() => stageIndex(layout), [layout]);
+  const stageSet = useMemo(() => stageIndexes(layout), [layout]);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -94,13 +94,6 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
   };
 
   const zoomButton = (factor: number) => zoomAt(factor, bounds.x + bounds.w / 2, bounds.y + bounds.h / 2);
-
-  const zoomToRect = (r: Rect) => {
-    const k = clampK(Math.min(bounds.w / r.w, bounds.h / r.h));
-    const cx = r.x + r.w / 2;
-    const cy = r.y + r.h / 2;
-    setView({ k, x: bounds.x + bounds.w / 2 - cx * k, y: bounds.y + bounds.h / 2 - cy * k });
-  };
 
   // ---------- жесты ----------
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -191,25 +184,7 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
 
   return (
     <div className={styles.wrap}>
-      {/* Сектора: быстрый переход к части зала */}
-      <div className={styles.sectors} role="group" aria-label="Сектора зала">
-        <button type="button" className={styles.sectorChip} onClick={() => setView({ k: 1, x: 0, y: 0 })}>
-          Весь зал
-        </button>
-        {layout.sectors.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={styles.sectorChip}
-            data-sector={s.id}
-            onClick={() => zoomToRect(sectorBounds(s))}
-          >
-            {titles[s.id]}
-          </button>
-        ))}
-      </div>
-
-      <div className={styles.frame} style={{ aspectRatio: `${bounds.w} / ${bounds.h}` }}>
+      <div className={styles.frame}>
         <div
           ref={boxRef}
           className={styles.box}
@@ -228,15 +203,41 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
             data-testid="hall-svg"
           >
             <g data-testid="hall-view" data-scale={view.k.toFixed(2)} transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-              {layout.obstacles.map((o, i) => (
-                <polygon
-                  key={i}
-                  data-obstacle={i}
-                  data-stage={i === stageIdx ? "true" : undefined}
-                  className={i === stageIdx ? styles.stage : styles.obstacle}
-                  points={o.polygon.map((p) => p.join(",")).join(" ")}
-                />
-              ))}
+              {/* Фон секторов: скруглённые плашки из local_bounds + transform образца */}
+              {layout.sectors.map((sector) =>
+                sector.local_bounds ? (
+                  <rect
+                    key={`bg-${sector.id}`}
+                    data-sector-bg={sector.id}
+                    className={styles.sectorBg}
+                    x={sector.local_bounds.x}
+                    y={sector.local_bounds.y}
+                    width={sector.local_bounds.width}
+                    height={sector.local_bounds.height}
+                    rx={Math.min(8, sector.local_bounds.height / 2)}
+                    transform={
+                      sector.transform
+                        ? `translate(${sector.transform.x} ${sector.transform.y}) rotate(${sector.transform.rotation_deg})`
+                        : undefined
+                    }
+                  />
+                ) : null,
+              )}
+
+              {/* Препятствия, затем сцена: контуры сцены рисуем двумя проходами (обводка, затем заливка), чтобы «Т» была цельной */}
+              {layout.obstacles.map((o, i) =>
+                stageSet.has(i) ? null : (
+                  <polygon key={i} data-obstacle={i} className={styles.obstacle} points={o.polygon.map((p) => p.join(",")).join(" ")} />
+                ),
+              )}
+              <g data-stage-shape="true">
+                {layout.obstacles.map((o, i) =>
+                  stageSet.has(i) ? <polygon key={`s${i}`} data-obstacle={i} data-stage="true" className={styles.stageStroke} points={o.polygon.map((p) => p.join(",")).join(" ")} /> : null,
+                )}
+                {layout.obstacles.map((o, i) =>
+                  stageSet.has(i) ? <polygon key={`f${i}`} data-stage-fill={i} className={styles.stageFill} points={o.polygon.map((p) => p.join(",")).join(" ")} /> : null,
+                )}
+              </g>
               <text className={styles.stageLabel} x={layout.stage.label_position[0]} y={layout.stage.label_position[1]} textAnchor="middle" dominantBaseline="central" data-label="stage">
                 {layout.stage.label_ru}
               </text>
@@ -246,76 +247,85 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
                 </text>
               )}
 
-              {layout.sectors.map((sector) => (
-                <g key={sector.id} data-sector-group={sector.id}>
-                  {sector.tables.map((t) => (
-                    <g key={t.id} data-table={t.id}>
-                      <ellipse className={styles.table} cx={t.center[0]} cy={t.center[1]} rx={t.radius_x} ry={t.radius_y} />
-                      {t.label && (
-                        <text className={styles.tableLabel} x={t.center[0]} y={t.center[1]} textAnchor="middle" dominantBaseline="central">
-                          {t.label}
-                        </text>
-                      )}
-                    </g>
-                  ))}
-                  {sector.seats.map((seat) => {
-                    const inv = inventory.seats[seat.id];
-                    const free = inv?.status === "free";
-                    const isSel = selected.has(seat.id);
-                    const price = inv?.price_minor ?? 0;
-                    const dim = free && !isSel && filters.size > 0 && !filters.has(price);
-                    const state = isSel ? "selected" : !free ? "taken" : dim ? "dimmed" : "free";
-                    const tier = tierOf.get(price) ?? 0;
-                    const stateText = isSel ? "выбрано" : free ? "свободно" : "занято";
-                    const activate = () => onSeat(seat.id, true);
-                    return (
-                      <g key={seat.id}>
-                        <g transform={`translate(${seat.center[0]} ${seat.center[1]})`} className={styles.seatVisual} data-state={state} style={{ "--c": `var(--tier-${tier % 5})` } as CSSProperties}>
-                          <circle r={SEAT_R} className={styles.seat} />
-                          {state === "selected" && <circle r={3.6} className={styles.mark} />}
-                          {state === "taken" && <path d="M-3.4 -3.4L3.4 3.4M3.4 -3.4L-3.4 3.4" className={styles.cross} />}
-                        </g>
-                        <circle
-                          className={styles.hit}
-                          data-seat={seat.id}
-                          data-state={state}
-                          data-price={price}
-                          cx={seat.center[0]}
-                          cy={seat.center[1]}
-                          r={SEAT_HIT_R}
-                          role="button"
-                          tabIndex={0}
-                          aria-pressed={free || isSel ? isSel : undefined}
-                          aria-disabled={!free && !isSel ? true : undefined}
-                          aria-label={`${titles[sector.id]}${seat.label ? `, ${seat.label}` : ""}, ${money(price)}, ${stateText}`}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              activate();
-                            }
-                          }}
-                        />
+              {layout.sectors.map((sector) => {
+                const square = sector.kind === "rows"; // обычные ряды — квадратные маркеры, места у столов — круглые
+                return (
+                  <g key={sector.id} data-sector-group={sector.id}>
+                    {sector.tables.map((t) => (
+                      <g key={t.id} data-table={t.id}>
+                        <ellipse className={styles.table} cx={t.center[0]} cy={t.center[1]} rx={t.radius_x} ry={t.radius_y} />
+                        {t.label && (
+                          <text className={styles.tableLabel} x={t.center[0]} y={t.center[1]} textAnchor="middle" dominantBaseline="central">
+                            {t.label}
+                          </text>
+                        )}
                       </g>
-                    );
-                  })}
-                </g>
-              ))}
+                    ))}
+                    {sector.seats.map((seat) => {
+                      const inv = inventory.seats[seat.id];
+                      const free = inv?.status === "free";
+                      const isSel = selected.has(seat.id);
+                      const price = inv?.price_minor ?? 0;
+                      const dim = free && !isSel && filters.size > 0 && !filters.has(price);
+                      const state = isSel ? "selected" : !free ? "taken" : dim ? "dimmed" : "free";
+                      const color = tierColor(layout, price, tierOf.get(price) ?? 0);
+                      const stateText = isSel ? "выбрано" : free ? "свободно" : "занято";
+                      const [cx, cy] = seat.center;
+                      // Размеры маркеров: свободное — залитое, выбранное — крупнее и с контрастным кольцом, занятое — маленькое и приглушённое
+                      const k = state === "selected" ? 1.35 : state === "taken" ? 0.5 : 1;
+                      return (
+                        <g key={seat.id}>
+                          {square ? (
+                            <rect
+                              className={styles.mark}
+                              data-state={state}
+                              x={cx - (SEAT_SQ * k) / 2}
+                              y={cy - (SEAT_SQ * k) / 2}
+                              width={SEAT_SQ * k}
+                              height={SEAT_SQ * k}
+                              rx={2}
+                              fill={state === "taken" ? undefined : color}
+                            />
+                          ) : (
+                            <circle className={styles.mark} data-state={state} cx={cx} cy={cy} r={SEAT_R * k} fill={state === "taken" ? undefined : color} />
+                          )}
+                          <circle
+                            className={styles.hit}
+                            data-seat={seat.id}
+                            data-state={state}
+                            data-price={price}
+                            data-shape={square ? "square" : "circle"}
+                            cx={cx}
+                            cy={cy}
+                            r={SEAT_HIT_R}
+                            role="button"
+                            tabIndex={0}
+                            aria-pressed={free || isSel ? isSel : undefined}
+                            aria-disabled={!free && !isSel ? true : undefined}
+                            aria-label={`${titles[sector.id]}${seat.label ? `, ${seat.label}` : ""}, ${money(price)}, ${stateText}`}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                onSeat(seat.id, true);
+                              }
+                            }}
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })}
             </g>
           </svg>
         </div>
 
-      </div>
-      <div className={styles.toolbar}>
-        <p className={styles.hint}>Сведите пальцы, чтобы приблизить схему, или выберите сектор.</p>
         <div className={styles.controls}>
           <button type="button" aria-label="Приблизить" onClick={() => zoomButton(1.6)} disabled={view.k >= MAX_K}>
-            <Icon name="plus" size={20} />
+            <Icon name="plus" size={16} />
           </button>
           <button type="button" aria-label="Отдалить" onClick={() => zoomButton(1 / 1.6)} disabled={view.k <= MIN_K}>
-            <Icon name="minus" size={20} />
-          </button>
-          <button type="button" aria-label="Показать весь зал" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k === 1 && view.x === 0 && view.y === 0}>
-            <Icon name="expand" size={18} />
+            <Icon name="minus" size={16} />
           </button>
         </div>
       </div>
