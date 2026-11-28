@@ -69,12 +69,43 @@ def init_db():
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(shows)").fetchall()}
         if "trailer_url" not in cols:
             conn.execute("ALTER TABLE shows ADD COLUMN trailer_url TEXT DEFAULT ''")
+        if "credits_json" not in cols:  # структурированная постановочная группа
+            conn.execute("ALTER TABLE shows ADD COLUMN credits_json TEXT DEFAULT '[]'")
+        pcols = {r["name"] for r in conn.execute("PRAGMA table_info(performances)").fetchall()}
+        if "sales_mode" not in pcols:  # native | external
+            conn.execute("ALTER TABLE performances ADD COLUMN sales_mode TEXT DEFAULT 'native'")
+        if "operator" not in pcols:
+            conn.execute("ALTER TABLE performances ADD COLUMN operator TEXT DEFAULT ''")
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS promos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,                -- percent | fixed
+            value INTEGER NOT NULL,            -- проценты или копейки
+            starts_at TEXT, expires_at TEXT,
+            max_uses INTEGER, max_uses_per_user INTEGER,
+            min_order_minor INTEGER NOT NULL DEFAULT 0,
+            show_ids TEXT NOT NULL DEFAULT '[]',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            used_count INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS publications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            idem TEXT NOT NULL UNIQUE,
+            show_id INTEGER NOT NULL, performance_id INTEGER,
+            content_hash TEXT NOT NULL,
+            status TEXT NOT NULL,              -- sending | posted | failed | dry_run
+            message_id INTEGER, error TEXT,
+            created_by INTEGER, created_at TEXT DEFAULT (datetime('now'))
+        );
+        """)
 
 
 def show_dict(row: sqlite3.Row) -> dict:
     d = dict(row)
     d["gallery"] = json.loads(d.pop("gallery_json") or "[]")
     d["cast"] = json.loads(d.pop("cast_json") or "[]")
+    d["credits"] = json.loads(d.pop("credits_json", None) or "[]")
     for flag in ("is_premiere", "is_hit", "is_world_premiere", "is_family", "is_active"):
         d[flag] = bool(d.get(flag, 0))
     return d

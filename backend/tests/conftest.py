@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 TEST_BOT_TOKEN = "123456:TEST-token-for-tests-only"
 ADMIN_ID = 1001
 USER_ID = 2002
+os.environ["PAYMASTER_NO_AUTOINSTALL"] = "1"  # модуль оплаты подключаем в тестах вручную, не меняя lifespan общего приложения
 os.environ.update(
     BOT_TOKEN=TEST_BOT_TOKEN, ADMIN_IDS=str(ADMIN_ID), DEV_MODE="false", SEED_DEMO="false",
     DB_PATH="/nonexistent/should-be-overridden.db",

@@ -24,3 +24,24 @@ DB_PATH = os.getenv("DB_PATH", "data/theatre.db")
 MEDIA_DIR = os.getenv("MEDIA_DIR", "data/media")
 MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(10 * 1024 * 1024)))
 MAX_VIDEO_BYTES = int(os.getenv("MAX_VIDEO_BYTES", str(60 * 1024 * 1024)))
+
+# --- Round 8: контакты кассы, ссылки, почта, публикации ---
+# Контакты и ссылки подставляются в билеты, письма и экран подтверждения; пустое значение = «не показывать» (ничего не выдумываем)
+SUPPORT_PHONE = os.getenv("SUPPORT_PHONE", "").strip()
+SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "").strip()
+VENUE_ADDRESS = os.getenv("VENUE_ADDRESS", "").strip()
+PRIVACY_URL = os.getenv("PRIVACY_URL", "").strip()
+TERMS_URL = os.getenv("TERMS_URL", "").strip()
+# Почтовая рассылка билетов (SMTP). Без SMTP_HOST рассылка считается НЕ настроенной: билеты не отправляются, статус честно «not_configured»
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587") or 587)
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "").strip()
+SMTP_SECURITY = os.getenv("SMTP_SECURITY", "starttls").strip().lower()  # starttls | ssl | none (none — только для локальных тестов)
+# Публикации в канал
+TELEGRAM_API_BASE = os.getenv("TELEGRAM_API_BASE", "https://api.telegram.org").rstrip("/")
+TELEGRAM_CHANNEL_ID = os.getenv("TELEGRAM_CHANNEL_ID", "").strip()
+PUBLICATION_DRY_RUN = _flag("PUBLICATION_DRY_RUN")
+# Нативная покупка включена на этом сервере (выставляется модулем оплаты): сеанс без ссылки оператора тогда тоже «в продаже»
+NATIVE_PURCHASING = _flag("NATIVE_PURCHASING")

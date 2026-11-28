@@ -13,6 +13,7 @@ def _show_fields(s: ShowIn) -> dict:
     d = s.model_dump()
     d["gallery_json"] = json.dumps(d.pop("gallery"), ensure_ascii=False)
     d["cast_json"] = json.dumps(d.pop("cast"), ensure_ascii=False)
+    d["credits_json"] = json.dumps(d.pop("credits"), ensure_ascii=False)
     for flag in ("is_premiere", "is_hit", "is_world_premiere", "is_family", "is_active"):
         d[flag] = int(d[flag])
     d["slug"] = d["slug"] or d["title"].lower().replace(" ", "-")

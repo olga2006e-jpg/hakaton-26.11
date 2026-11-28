@@ -30,7 +30,12 @@ def public_perf(row) -> dict:
 def is_bookable(p: dict, now: datetime) -> bool:
     """Будущий сеанс в продаже с действительной ссылкой на билеты."""
     start = try_parse_dt(p.get("starts_at"))
-    return p.get("status") == "on_sale" and start is not None and start > now and bool(p.get("ticket_url"))
+    if p.get("status") != "on_sale" or start is None or start <= now:
+        return False
+    if p.get("sales_mode") == "external":
+        return bool(p.get("ticket_url"))  # оператору нужна ссылка именно на этот сеанс
+    # нативная продажа: сеанс доступен, если на сервере включена оплата в Telegram или (как раньше) указана ссылка
+    return config.NATIVE_PURCHASING or bool(p.get("ticket_url"))
 
 
 @router.get("/shows")

@@ -43,6 +43,26 @@ def safe_media_url(value: str) -> str:
     return value
 
 
+class Credit(BaseModel):
+    role: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=120)
+    note: str | None = Field(None, max_length=160)
+    photo_url: str | None = None
+
+    @field_validator("role", "name")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("не может быть пустым")
+        return v
+
+    @field_validator("photo_url")
+    @classmethod
+    def _photo(cls, v: str | None) -> str | None:
+        return safe_media_url(v or "") or None
+
+
 class ShowIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     slug: str = ""
@@ -63,6 +83,7 @@ class ShowIn(BaseModel):
     is_active: bool = True
     sort_order: int = 0
     rating_yandex: float | None = Field(None, ge=0, le=10)
+    credits: list[Credit] = Field(default_factory=list, max_length=40)  # постановочная группа
     trailer_url: str = ""  # ролик для историй: https:// или /media/<id>.mp4|webm
 
     @field_validator("title")
@@ -97,6 +118,8 @@ class PerformanceIn(BaseModel):
     min_price: int = Field(1000, ge=0)
     max_price: int = Field(3500, ge=0)
     status: PerformanceStatus = "on_sale"
+    sales_mode: Literal["native", "external"] = "native"  # native — оплата в Telegram, external — у билетного оператора
+    operator: str = Field("", max_length=40, pattern=r"^[A-Za-z0-9_-]*$")
 
     @field_validator("starts_at", "ends_at")
     @classmethod
@@ -121,4 +144,8 @@ class PerformanceIn(BaseModel):
             raise ValueError("ends_at должен быть позже starts_at")
         if self.min_price > self.max_price:
             raise ValueError("min_price не может быть больше max_price")
+        if self.sales_mode == "external" and not self.ticket_url:
+            raise ValueError("для продажи через оператора нужна ссылка на этот сеанс (ticket_url)")
+        if self.sales_mode == "external" and not self.ticket_url.lower().startswith("https://"):
+            raise ValueError("ссылка оператора должна начинаться с https://")
         return self
