@@ -19,3 +19,8 @@ DEV_MODE = _flag("DEV_MODE")
 # Создавать демо-спектакли в пустой базе
 SEED_DEMO = _flag("SEED_DEMO")
 DB_PATH = os.getenv("DB_PATH", "data/theatre.db")
+
+# Загруженные администратором медиафайлы (афиши, фото, ролики). Хранятся на диске, в базе — только адрес.
+MEDIA_DIR = os.getenv("MEDIA_DIR", "data/media")
+MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(10 * 1024 * 1024)))
+MAX_VIDEO_BYTES = int(os.getenv("MAX_VIDEO_BYTES", str(60 * 1024 * 1024)))

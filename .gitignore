@@ -18,3 +18,5 @@ frontend/public/fonts/
 *.sqlite3
 .env.*
 !.env.example
+# Загруженные администратором файлы
+backend/data/

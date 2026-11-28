@@ -65,6 +65,10 @@ def init_db():
             created_at TEXT DEFAULT (datetime('now'))
         );
         """)
+        # Миграция: ролик для историй (адрес файла/ссылка), добавляется в уже существующие базы
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(shows)").fetchall()}
+        if "trailer_url" not in cols:
+            conn.execute("ALTER TABLE shows ADD COLUMN trailer_url TEXT DEFAULT ''")
 
 
 def show_dict(row: sqlite3.Row) -> dict:

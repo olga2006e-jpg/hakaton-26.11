@@ -1,4 +1,5 @@
 from typing import Literal
+import re
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -27,6 +28,21 @@ def safe_ticket_url(value: str) -> str:
     return value
 
 
+def safe_media_url(value: str) -> str:
+    """Адрес медиа: пусто, https://… или путь, выданный загрузкой (/media/<id>.<ext>). Остальное — 422."""
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if re.fullmatch(r"/media/[0-9a-f]{32}\.(jpg|png|webp|mp4|webm)", value):
+        return value
+    if any(ord(c) < 33 for c in value):
+        raise ValueError("адрес содержит пробелы или управляющие символы")
+    parts = urlsplit(value)
+    if parts.scheme.lower() != "https" or not parts.hostname:
+        raise ValueError("допускаются https://-ссылки или файл, загруженный в кабинете")
+    return value
+
+
 class ShowIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     slug: str = ""
@@ -47,6 +63,7 @@ class ShowIn(BaseModel):
     is_active: bool = True
     sort_order: int = 0
     rating_yandex: float | None = Field(None, ge=0, le=10)
+    trailer_url: str = ""  # ролик для историй: https:// или /media/<id>.mp4|webm
 
     @field_validator("title")
     @classmethod
@@ -54,6 +71,14 @@ class ShowIn(BaseModel):
         v = v.strip()
         if not v:
             raise ValueError("название не может быть пустым")
+        return v
+
+    @field_validator("trailer_url")
+    @classmethod
+    def _trailer(cls, v: str) -> str:
+        v = safe_media_url(v)
+        if v and not re.search(r"\.(mp4|webm)(\?|$)", v, re.I) and not v.startswith("/media/"):
+            raise ValueError("ролик должен быть файлом .mp4 или .webm")
         return v
 
     @field_validator("age_rating")
