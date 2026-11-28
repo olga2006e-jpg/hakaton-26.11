@@ -36,3 +36,6 @@
   line-height: var(--lh-display); word-spacing: var(--ws-display);
 }
 .frame { container-type: inline-size; }
+
+/* Режим «на всю высоту карточки»: рамка тянется по родителю, картинка обрезается по object-fit */
+.fill { position: absolute; inset: 0; }

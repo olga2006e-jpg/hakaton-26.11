@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { Performance, ProductionCredit, ShowWithPerformances } from "../../api/types";
-import { haptic } from "../../telegram/webapp";
+import type { ProductionCredit, ShowWithPerformances } from "../../api/types";
 import {
   formatDayMonth,
   formatDuration,
@@ -21,10 +20,8 @@ import styles from "./ShowDetails.module.css";
 
 interface Props {
   show: ShowWithPerformances;
-  selectedId: number | null;
-  onSelect: (perf: Performance) => void;
-  /** Строка под списком сеансов (выбранный сеанс и цена) */
-  afterSessions?: ReactNode;
+  /** Кнопка «Выбрать места» — часть содержимого страницы: стоит сразу над блоком «О спектакле», а не прикреплена к низу экрана */
+  cta?: ReactNode;
 }
 
 /** Сворачиваемый раздел на нативных <details>/<summary>: доступен с клавиатуры и для скринридеров, закрыт по умолчанию */
@@ -65,8 +62,9 @@ function CreditsList({ items }: { items: ProductionCredit[] }) {
   );
 }
 
-export default function ShowDetails({ show, selectedId, onSelect, afterSessions }: Props) {
-  const sessions = upcoming(show.performances);
+export default function ShowDetails({ show, cta }: Props) {
+  const buyable = upcoming(show.performances).filter(isBuyable);
+  const next = buyable[0];
   const credits = buildCredits(show);
   const paragraphs = [show.short_description, ...show.description.split(/\n{2,}/)].filter(
     (t, i, a) => t.trim() && a.indexOf(t) === i,
@@ -74,72 +72,38 @@ export default function ShowDetails({ show, selectedId, onSelect, afterSessions 
 
   return (
     <div>
-      {/* ---------- Постер + главное о спектакле (бейджи и факты рядом), название — на всю ширину ---------- */}
+      {/* ---------- Как в афише: постер слева, справа бейджи, название и факты ---------- */}
       <div className={styles.top}>
         <div className={styles.hero}>
-          <Poster src={show.poster_url} title={show.title} ratio="3 / 4" priority />
+          <Poster src={show.poster_url} title={show.title} fill priority />
         </div>
         <div className={styles.meta}>
           <Badges items={showBadges(show)} />
+          <FitTitle as="h1" className={styles.title} max={15}>
+            {show.title}
+          </FitTitle>
           <ul className={styles.facts}>
             {show.genre && <li>{show.genre}</li>}
             <li>{formatDuration(show.duration_minutes)}</li>
             <li>{show.age_rating}+</li>
           </ul>
+          {next ? (
+            <p className={styles.next}>
+              <strong>
+                {formatDayMonth(next.starts_at)} · {formatWeekday(next.starts_at)}, {formatTime(next.starts_at)}
+              </strong>
+              <span className="muted">
+                {sceneLabel(next.scene)}
+                {next.min_price != null ? ` · от ${formatPrice(next.min_price)}` : ""}
+              </span>
+            </p>
+          ) : (
+            <p className={`muted ${styles.next}`}>Новые даты скоро появятся. Следите за анонсами театра.</p>
+          )}
         </div>
       </div>
-      <FitTitle as="h1" className={styles.title} max={13}>
-        {show.title}
-      </FitTitle>
 
-      {/* ---------- Сеансы ---------- */}
-      <section className={styles.sessionsBlock} aria-labelledby="sessions-title">
-        <h2 id="sessions-title" className="section-title">
-          Выберите сеанс
-        </h2>
-        {sessions.length === 0 ? (
-          <p className="muted">Новые даты скоро появятся. Следите за анонсами в канале театра.</p>
-        ) : (
-          <ul className={styles.sessions} role="radiogroup" aria-label="Выберите сеанс">
-            {sessions.map((p) => {
-              const buyable = isBuyable(p);
-              const active = p.id === selectedId;
-              return (
-                <li key={p.id}>
-                  <button
-                    role="radio"
-                    aria-checked={active}
-                    disabled={!buyable}
-                    className={`${styles.session} ${active ? styles.sessionActive : ""}`}
-                    onClick={() => {
-                      haptic.selection();
-                      onSelect(p);
-                    }}
-                  >
-                    <span className={styles.sessionDate}>{formatDayMonth(p.starts_at)}</span>
-                    <span className={styles.sessionInfo}>
-                      <strong>
-                        {formatWeekday(p.starts_at)}, {formatTime(p.starts_at)}
-                      </strong>
-                      <span className="muted small">{sceneLabel(p.scene)}</span>
-                    </span>
-                    <span className={styles.sessionPrice}>
-                      {p.status === "sold_out"
-                        ? "Продано"
-                        : !buyable
-                          ? "Недоступно"
-                          : p.min_price != null
-                            ? `от ${formatPrice(p.min_price)}`
-                            : "В продаже"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {afterSessions}
-      </section>
+      {cta && <div className={styles.cta}>{cta}</div>}
 
       {/* ---------- Второстепенное: свёрнуто по умолчанию, содержимое не удалено ---------- */}
       <div className={styles.folds}>
@@ -186,18 +150,15 @@ export function ShowDetailsSkeleton() {
     <div aria-hidden="true">
       <div className={styles.top}>
         <div className={styles.hero}>
-          <Skeleton height={0} style={{ aspectRatio: "3 / 4", height: "auto" }} />
+          <Skeleton height="100%" style={{ position: "absolute", inset: 0 }} />
         </div>
         <div className={styles.meta}>
-          <Skeleton width="70%" height={18} />
-          <Skeleton width="60%" height={14} />
+          <Skeleton width="50%" height={14} />
+          <Skeleton width="85%" height={22} />
+          <Skeleton width="70%" height={14} />
         </div>
       </div>
-      <Skeleton width="80%" height={22} style={{ marginTop: 10 }} />
-      <div className="section">
-        <Skeleton height={64} style={{ marginBottom: 8 }} />
-        <Skeleton height={64} />
-      </div>
+      <Skeleton height={48} style={{ marginTop: 14 }} />
     </div>
   );
 }

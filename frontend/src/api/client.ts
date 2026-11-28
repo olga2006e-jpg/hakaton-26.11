@@ -2,6 +2,7 @@ import { config } from "../config";
 import { getInitData } from "../telegram/webapp";
 import { mockApi } from "./mocks";
 import type {
+  PromoQuote,
   CheckoutOrder,
   HallLayout,
   Me,
@@ -89,7 +90,9 @@ export interface Api {
     getHall(perfId: number): Promise<HallLayout | null>;
     getSeats(perfId: number): Promise<SeatInventory>;
     /** Создаёт заказ, удерживает места и возвращает invoice_url. Сумму считает только backend. */
-    createOrder(perfId: number, seatIds: string[], idempotencyKey: string): Promise<CheckoutOrder>;
+    createOrder(perfId: number, seatIds: string[], idempotencyKey: string, promoCode?: string): Promise<CheckoutOrder>;
+    /** Проверка промокода сервером для выбранных мест (ничего не резервирует). 404/501 — промокоды на сервере не поддерживаются. */
+    quotePromo(perfId: number, seatIds: string[], code: string): Promise<PromoQuote>;
     getOrder(orderId: string): Promise<OrderStatus>;
     cancelOrder(orderId: string): Promise<void>;
   };
@@ -120,12 +123,14 @@ const httpApi: Api = {
       }
     },
     getSeats: (perfId) => request<SeatInventory>(`/api/performances/${perfId}/seats`),
-    createOrder: (perfId, seatIds, idempotencyKey) =>
+    createOrder: (perfId, seatIds, idempotencyKey, promoCode) =>
       request<CheckoutOrder>(`/api/performances/${perfId}/orders`, {
         method: "POST",
-        // Суммы и цены клиент НЕ отправляет: их определяет backend по своим данным
-        body: json({ seat_ids: seatIds, idempotency_key: idempotencyKey }),
+        // Суммы и цены клиент НЕ отправляет: их определяет backend по своим данным. Промокод — только строка, скидку считает сервер.
+        body: json({ seat_ids: seatIds, idempotency_key: idempotencyKey, ...(promoCode ? { promo_code: promoCode } : {}) }),
       }),
+    quotePromo: (perfId, seatIds, code) =>
+      request<PromoQuote>(`/api/performances/${perfId}/promo/quote`, { method: "POST", body: json({ seat_ids: seatIds, code }) }),
     getOrder: (orderId) => request<OrderStatus>(`/api/orders/${encodeURIComponent(orderId)}`),
     cancelOrder: async (orderId) => {
       await request<unknown>(`/api/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST" });
@@ -154,6 +159,7 @@ export const api: Api = config.devHallFixture
         getHall: async () => (await import("../dev/hallFixture")).fixtureLayout(),
         getSeats: async () => (await import("../dev/hallFixture")).fixtureInventory(),
         createOrder: async () => { throw new ApiError(503, "Покупка билетов пока недоступна."); },
+        quotePromo: async () => { throw new ApiError(501, "Промокоды пока недоступны."); },
       },
     }
   : baseApi;

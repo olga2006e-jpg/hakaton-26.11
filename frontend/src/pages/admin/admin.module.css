@@ -86,3 +86,4 @@
   color: var(--text);
 }
 .iconBtn:active { background: var(--surface-2); }
+.headActions { display: flex; flex-wrap: wrap; gap: 8px; }

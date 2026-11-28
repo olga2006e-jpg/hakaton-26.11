@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ApiError, api } from "../api/client";
+import type { Performance } from "../api/types";
+import SessionSheet from "../components/SessionSheet/SessionSheet";
 import ShowDetails, { ShowDetailsSkeleton } from "../components/ShowDetails/ShowDetails";
 import Button from "../components/ui/Button";
 import { EmptyState, ErrorState } from "../components/ui/States";
 import { useAsync } from "../hooks/useAsync";
-import { haptic, isInTelegram, mainButton } from "../telegram/webapp";
-import { formatDateTime, formatPrice } from "../utils/format";
+import { haptic } from "../telegram/webapp";
 import { isBuyable, upcoming } from "../utils/shows";
 import { config } from "../config";
 import styles from "./pages.module.css";
@@ -16,40 +17,31 @@ export default function ShowPage() {
   const showId = Number(id);
   const navigate = useNavigate();
   const { data: show, loading, error, reload } = useAsync(() => api.getShow(showId), [showId]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [sheet, setSheet] = useState(false);
 
-  // Когда данные пришли — заранее выбираем ближайший доступный сеанс
-  useEffect(() => {
-    if (show) setSelectedId(upcoming(show.performances).find(isBuyable)?.id ?? null);
-  }, [show]);
+  const buyable = useMemo(() => upcoming(show?.performances).filter(isBuyable), [show]);
 
-  const selectedPerf = show?.performances.find((p) => p.id === selectedId);
-  const canOpen = !!selectedPerf && config.purchasingEnabled;
-  const goSeats = () => {
-    // Защита: пока покупка не включена, переход к местам невозможен ни кнопкой, ни обработчиком MainButton
-    if (!config.purchasingEnabled || !selectedPerf || !show) return;
-    navigate(`/booking/${show.id}?perf=${selectedPerf.id}`);
+  // Сеанс всегда передаётся явно (?perf=ID) — экран мест никогда не подставляет «подходящий» сеанс сам
+  const goSeats = (perf: Performance) => {
+    if (!config.purchasingEnabled || !show) return; // пока покупка не включена, перейти к местам нельзя ни кнопкой, ни листом
+    setSheet(false);
+    navigate(`/booking/${show.id}?perf=${perf.id}`);
   };
-  const goRef = useRef(goSeats);
-  goRef.current = goSeats;
+  // Один сеанс → сразу к залу; несколько → компактный выбор даты и времени
+  const onCta = () => {
+    if (!config.purchasingEnabled || buyable.length === 0) return;
+    if (buyable.length === 1) goSeats(buyable[0]);
+    else setSheet(true);
+  };
 
-  // Нативная MainButton Telegram: «Выбрать места». В обычном браузере вместо неё — HTML-кнопка внизу.
-  const nativeMain = isInTelegram() && mainButton.available();
-  const mainVisible = nativeMain && !!selectedPerf;
+  // Лист выбора закрываем при уходе со страницы / смене спектакля
+  const lastShow = useRef(showId);
   useEffect(() => {
-    if (!mainVisible) return;
-    const onMain = () => {
-      haptic.impact("light");
-      goRef.current();
-    };
-    mainButton.show(onMain);
-    return () => mainButton.hide(onMain);
-  }, [mainVisible]);
-  useEffect(() => {
-    if (mainVisible) {
-      mainButton.set({ text: config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется", active: config.purchasingEnabled, progress: false });
+    if (lastShow.current !== showId) {
+      lastShow.current = showId;
+      setSheet(false);
     }
-  }, [mainVisible]);
+  }, [showId]);
 
   if (loading) {
     return (
@@ -78,35 +70,19 @@ export default function ShowPage() {
   }
 
   if (!show) return null;
-  const selected = show.performances.find((p) => p.id === selectedId);
+  const canOpen = config.purchasingEnabled && buyable.length > 0;
 
   return (
     <div className={`page ${styles.showPage}`}>
       <ShowDetails
         show={show}
-        selectedId={selectedId}
-        onSelect={(p) => setSelectedId(p.id)}
-        afterSessions={
-          selected ? (
-            <p className={styles.selectedLine}>
-              <strong>{formatDateTime(selected.starts_at)}</strong>
-              {selected.min_price != null && <span className="muted">от {formatPrice(selected.min_price)}</span>}
-            </p>
-          ) : upcoming(show.performances).length > 0 ? (
-            <p className="muted small" style={{ marginTop: 8 }}>
-              Билетов на эти сеансы нет.
-            </p>
-          ) : null
+        cta={
+          <Button block disabled={!canOpen} onClick={onCta} data-testid="select-seats" aria-haspopup={buyable.length > 1 ? "dialog" : undefined}>
+            {buyable.length === 0 ? "Нет билетов в продаже" : config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется"}
+          </Button>
         }
       />
-
-      {!nativeMain && (
-        <div className="sticky-cta" style={{ marginTop: 12 }}>
-          <Button block disabled={!canOpen} onClick={goSeats}>
-            {!selected ? "Нет билетов в продаже" : config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется"}
-          </Button>
-        </div>
-      )}
+      {sheet && <SessionSheet title={show.title} sessions={buyable} onPick={goSeats} onClose={() => { haptic.selection(); setSheet(false); }} />}
     </div>
   );
 }

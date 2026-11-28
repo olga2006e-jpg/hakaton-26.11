@@ -13,11 +13,13 @@ interface Props {
 /**
  * Заголовок Onder, который не режет слова посередине. Onder очень широкий (у «Н» ширина 1.88 em), поэтому длинное слово
  * вроде «Электрификация» не помещается в экран телефона при обычном размере. Мы измеряем самое длинное слово и при
- * необходимости уменьшаем шрифт ровно настолько, чтобы оно поместилось в одну строку (но не меньше `min`).
+ * необходимости уменьшаем шрифт ровно настолько, чтобы оно поместилось в одну строку, но не меньше читаемого `min` (11px).
+ * Если и так не помещается — включаем перенос по слогам (hyphens: auto), а не «рубим» слово в случайном месте.
  */
-export default function FitTitle({ as: Tag = "h1", className, max, min = 8, children }: Props) {
+export default function FitTitle({ as: Tag = "h1", className, max, min = 11, children }: Props) {
   const ref = useRef<HTMLElement>(null);
   const [size, setSize] = useState(max);
+  const [tight, setTight] = useState(false);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -30,7 +32,10 @@ export default function FitTitle({ as: Tag = "h1", className, max, min = 8, chil
       if (avail <= 0) return;
       ctx.font = `${max}px ${getComputedStyle(el).fontFamily}`;
       const widest = Math.max(...children.toUpperCase().split(/\s+/).map((w) => ctx.measureText(w).width), 1);
-      const next = Math.max(min, Math.min(max, Math.floor(max * (avail / widest) * 0.97 * 10) / 10));
+      const natural = Math.floor(max * (avail / widest) * 0.97 * 10) / 10;
+      const next = Math.max(min, Math.min(max, natural));
+      // Слово не помещается даже на минимальном читаемом размере → разрешаем перенос по слогам (hyphens: auto, lang="ru")
+      setTight(natural < min);
       setSize((cur) => (Math.abs(cur - next) < 0.15 ? cur : next));
     };
     measure();
@@ -46,7 +51,7 @@ export default function FitTitle({ as: Tag = "h1", className, max, min = 8, chil
   }, [children, max, min]);
 
   return (
-    <Tag ref={ref} className={className} style={{ fontSize: `${size}px` }}>
+    <Tag ref={ref} className={className} data-fit={tight ? "hyphenate" : "natural"} style={{ fontSize: `${size}px`, ...(tight ? { hyphens: "auto", overflowWrap: "anywhere", paddingRight: "0.45em" } : null) }} lang="ru">
       {children}
     </Tag>
   );

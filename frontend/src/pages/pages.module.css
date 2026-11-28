@@ -154,24 +154,28 @@
 .seatMeta { margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .testPill { padding: 1px 8px; border: 1px solid var(--accent-ink); border-radius: var(--radius-pill); color: var(--accent-ink); font-size: 11px; font-weight: 700; }
 
-.priceFilters { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px; }
+/* Ценовые категории: равные колонки в одну строку, без прокрутки и переноса */
+.priceFilters { flex: 0 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 .priceChip {
   --c: var(--accent-ink);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 10px;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
   border: 1.5px solid var(--line-soft);
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: clamp(11px, 3.4vw, 13px);
   font-weight: 700;
   white-space: nowrap;
   background: var(--surface);
+  font-variant-numeric: tabular-nums;
 }
 .priceChip[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
 .priceChip[aria-pressed="true"] svg { color: var(--c); }
-.priceDot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.priceDot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 
 .seatBar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
 .seatInfo { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--muted); }
@@ -195,10 +199,25 @@
 
 /* Экран спектакля: меньше пустоты по краям */
 .showPage { padding-top: 12px; }
-.selectedLine { margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.4; }
-.selectedLine strong { font-weight: 700; }
 
 @media (max-width: 360px) {
-  .priceChip { min-height: 30px; padding: 0 8px; font-size: 12px; gap: 5px; }
+  .priceChip { min-height: 32px; padding: 0 2px; gap: 3px; }
   .seatScreen { gap: 6px; padding-top: 4px; }
 }
+.adminEntry { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+
+/* Лучшие места и промокод */
+.tools { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+.tool:disabled { opacity: 0.45; }
+.panel { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius); }
+.panelRow { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.panelRow > span { flex: 1 1 auto; }
+.count { width: 36px; height: 32px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); font-weight: 700; }
+.count[aria-pressed="true"] { border-color: var(--accent-ink); color: var(--accent-ink); }
+.panelNote { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.promoForm { display: flex; gap: 8px; align-items: stretch; }
+.promoForm .input { min-height: 40px; flex: 1 1 auto; min-width: 0; }
+.promoRows { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.promoRows > div { display: flex; justify-content: space-between; gap: 12px; }
+.promoRows dt { color: var(--muted); }

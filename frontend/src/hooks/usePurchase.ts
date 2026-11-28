@@ -31,6 +31,8 @@ export interface PurchaseInput {
   currency: string;
   /** Места/цены — статичные тестовые данные (dev-фикстура): по ним покупка разрешена только в тестовом режиме */
   staticSource?: boolean;
+  /** Промокод, который сервер уже проверил (quotePromo); expectedTotalMinor тогда — итог из ответа сервера */
+  promoCode?: string;
 }
 
 
@@ -104,13 +106,13 @@ export function usePurchase() {
           return;
         }
         setPhase({ kind: "creating" });
-        const sig = `${input.perfId}:${[...input.seatIds].sort().join(",")}`;
+        const sig = `${input.perfId}:${[...input.seatIds].sort().join(",")}:${input.promoCode ?? ""}`;
         // Ключ идемпотентности: при повторе после сбоя сети backend вернёт тот же заказ, а не создаст второй
         if (!key.current || key.current.sig !== sig) key.current = { sig, value: newKey() };
 
         let order;
         try {
-          order = await api.purchase.createOrder(input.perfId, input.seatIds, key.current.value);
+          order = await api.purchase.createOrder(input.perfId, input.seatIds, key.current.value, input.promoCode);
         } catch (e) {
           if (!alive.current) return;
           if (e instanceof ApiError && e.status === 409) {

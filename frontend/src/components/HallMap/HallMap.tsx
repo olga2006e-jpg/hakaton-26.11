@@ -23,6 +23,8 @@ interface Props {
   filters: ReadonlySet<number>;
   /** Нажатие/выбор места: direct=false — схема слишком мелкая, место лишь показали (и приблизили) */
   onSeat: (seatId: string, direct: boolean) => void;
+  /** Рекомендованные места: подсвечиваются кольцом; nonce меняется при каждом запросе — схема приближается к ним */
+  recommended?: { ids: readonly string[]; nonce: number } | null;
 }
 
 interface View {
@@ -43,7 +45,7 @@ const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
  * получает из layout: никакой сетки «по умолчанию» здесь нет, у каждого сеанса может быть своя схема.
  * Масштаб: пальцы (pinch), колесо, кнопки +/−/«весь зал» и переход к сектору; перемещение — перетаскиванием.
  */
-export default function HallMap({ layout, inventory, selected, filters, onSeat }: Props) {
+export default function HallMap({ layout, inventory, selected, filters, onSeat, recommended }: Props) {
   const bounds = useMemo(() => hallBounds(layout), [layout]);
   const titles = useMemo(() => sectorTitles(layout), [layout]);
   const tiers = useMemo(() => priceTiers(inventory), [inventory]);
@@ -77,6 +79,23 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
 
   // Новая схема (другой сеанс) — показываем зал целиком
   useEffect(() => setView({ k: 1, x: 0, y: 0 }), [layout, setView]);
+
+  // «Лучшие места»: приближаемся к рекомендованным местам (выбор и резерв не выполняются)
+  const recNonce = recommended?.nonce;
+  useEffect(() => {
+    if (!recommended || recommended.ids.length === 0) return;
+    const pts = layout.sectors.flatMap((s) => s.seats).filter((s) => recommended.ids.includes(s.id)).map((s) => s.center);
+    if (pts.length === 0) return;
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const bw = Math.max(...xs) - Math.min(...xs) + SEAT_HIT_R * 8;
+    const bh = Math.max(...ys) - Math.min(...ys) + SEAT_HIT_R * 8;
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const k = clampK(Math.min(bounds.w / bw, bounds.h / bh, 4));
+    setView({ k, x: bounds.x + bounds.w / 2 - k * cx, y: bounds.y + bounds.h / 2 - k * cy });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recNonce]);
 
   /** Экранные пиксели → единицы схемы (до масштабирования) */
   const toUnits = (cx: number, cy: number) => {
@@ -289,6 +308,9 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
                           ) : (
                             <circle className={styles.mark} data-state={state} cx={cx} cy={cy} r={SEAT_R * k} fill={state === "taken" ? undefined : color} />
                           )}
+                          {recommended?.ids.includes(seat.id) && !isSel && free && (
+                            <circle className={styles.rec} data-recommended={seat.id} cx={cx} cy={cy} r={SEAT_HIT_R * 0.78} />
+                          )}
                           <circle
                             className={styles.hit}
                             data-seat={seat.id}
@@ -323,6 +345,9 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat }
         <div className={styles.controls}>
           <button type="button" aria-label="Приблизить" onClick={() => zoomButton(1.6)} disabled={view.k >= MAX_K}>
             <Icon name="plus" size={16} />
+          </button>
+          <button type="button" aria-label="Весь зал" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k <= MIN_K && view.x === 0 && view.y === 0}>
+            <Icon name="expand" size={16} />
           </button>
           <button type="button" aria-label="Отдалить" onClick={() => zoomButton(1 / 1.6)} disabled={view.k <= MIN_K}>
             <Icon name="minus" size={16} />

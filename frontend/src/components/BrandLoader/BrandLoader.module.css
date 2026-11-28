@@ -1,0 +1,26 @@
+.screen {
+  min-height: calc(var(--viewport-h) - 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px var(--page-x);
+  text-align: center;
+}
+.logo { display: block; }
+.img { width: min(46vw, 168px); height: auto; }
+/* Вариант логотипа выбирает тема приложения (Telegram colorScheme → data-theme), а не только системная настройка */
+.dark { display: none; }
+:global(:root[data-theme="dark"]) .light { display: none; }
+:global(:root[data-theme="dark"]) .dark { display: block; }
+.text { color: var(--muted); max-width: 280px; }
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--line-soft);
+  border-top-color: var(--accent-ink);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

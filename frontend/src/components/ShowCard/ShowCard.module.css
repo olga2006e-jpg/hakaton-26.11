@@ -1,7 +1,13 @@
-/* Компактная горизонтальная карточка: постер 3:4 слева (≈ 34% ширины), текст и кнопка справа */
+/*
+ * Карточка афиши: постер слева на всю высоту карточки (object-fit: cover, без пустой полосы снизу), текст и кнопка справа.
+ * Высота карточки считается от реальной видимой области Telegram (--viewport-h = tg stable height), чтобы на экране
+ * помещалось ≈ 2,5 карточки: вторая видна целиком, третья — наполовину, и понятно, что список можно листать.
+ */
 .card {
+  --card-h: clamp(200px, calc((var(--viewport-h) - 34px) / 2.5 - 10px), 300px);
   display: grid;
-  grid-template-columns: minmax(96px, 34%) 1fr;
+  grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
+  min-height: var(--card-h);
   background: var(--surface);
   border: 1px solid var(--line);
 }
@@ -9,13 +15,14 @@
 .media {
   position: relative;
   display: block;
-  align-self: start;
   overflow: hidden;
   background: var(--surface-2);
+  min-height: 100%;
 }
 
 .age {
   position: absolute;
+  z-index: 1;
   top: 6px;
   left: 6px;
   padding: 2px 6px;
@@ -28,25 +35,52 @@
 }
 
 .body {
+  container-type: inline-size;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
-  padding: 12px 12px 12px;
+  gap: 8px;
+  padding: 12px;
 }
 
+/* Текстовый блок занимает свободное место и центрируется: лишняя высота делится сверху и снизу, а не повисает дырой над кнопкой */
+.info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.blurb {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .titleLink { display: block; }
 .title {
-  font-size: 11px;
   line-height: var(--lh-display);
-  overflow-wrap: break-word; /* слова не режем посередине; перенос внутри слова — только если оно не помещается вовсе */
+  word-spacing: var(--ws-display);
+  overflow-wrap: break-word; /* слова не режем посередине; запасной перенос по слогам включает FitTitle */
   word-break: normal;
-  hyphens: none;
 }
 
-.date { font-size: 13px; font-weight: 700; line-height: 1.3; }
-.meta { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.date { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.meta { color: var(--muted); font-size: 13px; line-height: 1.35; }
 
-/* Кнопка внизу карточки: всегда под рукой, не меньше 44px */
-.buy { margin-top: auto; min-height: 44px; }
+/* Кнопка прижата к низу карточки; подпись и цена всегда в одну строку, размер подписи подстраивается под ширину колонки */
+.buy {
+  margin-top: auto;
+  min-height: 44px;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: clamp(10px, 6cqw, 13px);
+  letter-spacing: 0;
+  padding-inline: 8px;
+}
+
+@media (max-width: 340px) {
+  .card { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); }
+  .body { padding: 10px; gap: 6px; }
+}
+
+/* Низкий экран (iPhone SE и меньше): краткое описание не показываем, иначе карточка перестаёт вмещаться в область Telegram */
+@media (max-height: 640px) { .blurb { display: none; } }

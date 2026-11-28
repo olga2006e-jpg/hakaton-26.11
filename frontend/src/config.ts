@@ -16,6 +16,11 @@ export const config = {
   // Проверка заказа на сервере после оплаты: как часто спрашиваем и сколько ждём, прежде чем сказать «ещё обрабатывается»
   orderPollMs: Number(env.VITE_ORDER_POLL_MS) || 1500,
   orderVerifyTimeoutMs: Number(env.VITE_ORDER_VERIFY_TIMEOUT_MS) || 30_000,
+  // Промокоды: интерфейс включается только когда backend реализует проверку (quotePromo). Скидку всегда считает сервер.
+  promoEnabled: env.VITE_PROMO_ENABLED === "true",
+  // Логотип для экрана загрузки (светлая/тёмная тема). Утверждённый файл кладётся в public/brand/ — код менять не нужно.
+  brandLogoLight: env.VITE_BRAND_LOGO_LIGHT || "/brand/logo-placeholder-light.svg",
+  brandLogoDark: env.VITE_BRAND_LOGO_DARK || "/brand/logo-placeholder-dark.svg",
   // Тестовые платежи: показываем зрителю, что деньги не списываются и билеты недействительны
   paymentTestMode: env.VITE_PAYMENT_TEST_MODE === "true",
   // Только vite dev: локальная тестовая схема зала. import.meta.env.DEV = false в сборке → ветка вырезается

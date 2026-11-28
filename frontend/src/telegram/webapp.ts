@@ -126,11 +126,18 @@ export function applyTheme(): void {
 export function initTelegram(): void {
   const tg = getWebApp();
   applyTheme();
+  watchSystemTheme();
   if (!tg) return;
   tg.ready(); // сообщаем Telegram, что интерфейс готов (убирает лоадер)
   tg.expand(); // раскрываем на всю высоту
   if (supports("7.7")) tg.disableVerticalSwipes?.(); // свайп вниз не закрывает приложение при скролле
   tg.onEvent("themeChanged", applyTheme);
+}
+
+/** В обычном браузере следим за системной темой; внутри Telegram источник — Telegram.WebApp.colorScheme и событие themeChanged */
+export function watchSystemTheme(): void {
+  const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+  mq?.addEventListener?.("change", applyTheme);
 }
 
 /** Открыть внешнюю ссылку (например, билетную систему). Не iframe! */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api } from "../api/client";
-import type { HallLayout, SeatInventory } from "../api/types";
+import type { HallLayout, PromoQuote, SeatInventory } from "../api/types";
 import HallMap from "../components/HallMap/HallMap";
 import { useBackOverride } from "../components/Layout/BackContext";
 import Button from "../components/ui/Button";
@@ -12,8 +12,11 @@ import { EmptyState, ErrorState, Skeleton } from "../components/ui/States";
 import { config } from "../config";
 import { useAsync } from "../hooks/useAsync";
 import { usePurchase } from "../hooks/usePurchase";
-import { haptic, isInTelegram, mainButton } from "../telegram/webapp";
+import { haptic } from "../telegram/webapp";
 import { formatDateTime, formatPrice, plural } from "../utils/format";
+
+const formatNumber = (n: number) => new Intl.NumberFormat("ru-RU").format(n).replace(/\u00a0/g, " ");
+import { recommendSeats } from "../utils/bestSeats";
 import { indexSeats, isFree, minorToMajor, priceTiers, sectorTitles, tierColor } from "../utils/hall";
 import { MAX_TICKETS, isBuyable, upcoming } from "../utils/shows";
 import styles from "./pages.module.css";
@@ -73,15 +76,39 @@ export default function BookingPage() {
   const purchase = usePurchase();
   const { phase } = purchase;
 
+  // «Лучшие места»: только подсветка и приближение, ничего не выбирается и не резервируется
+  const [bestOpen, setBestOpen] = useState(false);
+  const [bestCount, setBestCount] = useState(2);
+  const [best, setBest] = useState<{ ids: string[]; nonce: number; together: boolean; none: boolean } | null>(null);
+
+  // Промокод: проверяет и считает скидку только сервер (quotePromo). Клиент лишь показывает присланные суммы.
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoError, setPromoError] = useState("");
+  const [promo, setPromo] = useState<PromoQuote | null>(null);
+
   // Другой сеанс — другие места и цены: прежний выбор сбрасываем
   useEffect(() => {
     setPicked([]);
     setFilters(new Set());
     setInspect(null);
     setNotice("");
+    setBest(null);
+    setPromo(null);
+    setPromoError("");
     purchase.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perf?.id]);
+
+  // Другой набор мест — прежняя проверка промокода недействительна (сумма изменилась): просим применить заново
+  const pickedKey = picked.join(",");
+  useEffect(() => {
+    setPromo((cur) => {
+      if (cur) setPromoError("Состав заказа изменился. Примените промокод ещё раз.");
+      return null;
+    });
+  }, [pickedKey]);
 
   // Места, ставшие недоступными после обновления данных, из выбора убираем
   useEffect(() => {
@@ -107,7 +134,9 @@ export default function BookingPage() {
   const totalMinor = inventory ? picked.reduce((sum, sid) => sum + (inventory.seats[sid]?.price_minor ?? 0), 0) : 0;
   const busy = phase.kind === "creating" || phase.kind === "paying" || phase.kind === "verifying";
   const confirmed = phase.kind === "confirmed";
-  const buyLabel = picked.length ? `Купить за ${money(totalMinor)}` : "Купить";
+  // Итог к оплате: если сервер подтвердил промокод — его total_minor (и только он), иначе сумма цен мест из данных сервера
+  const payableMinor = promo?.valid ? promo.total_minor : totalMinor;
+  const buyLabel = picked.length ? `Купить за ${money(payableMinor)}` : "Купить";
 
   const onSeat = useCallback(
     (seatId: string, direct: boolean) => {
@@ -150,26 +179,65 @@ export default function BookingPage() {
   const startBuy = useCallback(() => {
     if (!inventory || picked.length === 0) return;
     setNotice("");
-    void purchase.start({ perfId: perf!.id, seatIds: picked, expectedTotalMinor: totalMinor, currency: inventory.currency, staticSource: inventory.source === "fixture" });
-  }, [inventory, picked, perf, totalMinor, purchase]);
+    void purchase.start({ perfId: perf!.id, seatIds: picked, expectedTotalMinor: payableMinor, currency: inventory.currency, staticSource: inventory.source === "fixture", promoCode: promo?.valid ? promo.code : undefined });
+  }, [inventory, picked, perf, payableMinor, purchase, promo]);
   const startRef = useRef(startBuy);
   startRef.current = startBuy;
 
-  // ---------- Нативная MainButton Telegram ----------
-  const nativeMain = isInTelegram() && mainButton.available();
-  const mainVisible = nativeMain && !!layout && !!inventory && picked.length > 0 && !confirmed && phase.kind !== "delayed";
-  useEffect(() => {
-    if (!mainVisible) return;
-    const onMain = () => {
-      haptic.impact("light");
-      startRef.current();
-    };
-    mainButton.show(onMain);
-    return () => mainButton.hide(onMain);
-  }, [mainVisible]);
-  useEffect(() => {
-    if (mainVisible) mainButton.set({ text: buyLabel, active: !busy, progress: busy });
-  }, [mainVisible, buyLabel, busy]);
+  // Главное действие — фирменная HTML-кнопка внизу экрана (нативная MainButton скрыта в Layout); логика та же: startBuy → openInvoice.
+
+  const applyPromo = async () => {
+    const code = promoInput.trim();
+    if (!code || !perf || picked.length === 0 || promoBusy) return;
+    setPromoBusy(true);
+    setPromoError("");
+    try {
+      const q = await api.purchase.quotePromo(perf.id, picked, code);
+      if (!q.valid) {
+        setPromo(null);
+        setPromoError(q.message || "Промокод не подходит.");
+        haptic.notify("error");
+      } else if (q.currency !== inventory?.currency || q.subtotal_minor !== totalMinor || q.total_minor < 0 || q.total_minor > q.subtotal_minor) {
+        // Ответ не сходится с тем, что видит зритель, — скидку не применяем
+        setPromo(null);
+        setPromoError("Не удалось подтвердить скидку. Попробуйте ещё раз.");
+      } else {
+        setPromo(q);
+        haptic.notify("success");
+      }
+    } catch (e) {
+      setPromo(null);
+      setPromoError(
+        e instanceof ApiError && (e.status === 404 || e.status === 501)
+          ? "Промокоды пока недоступны."
+          : e instanceof ApiError && e.status === 429
+            ? "Слишком много попыток. Попробуйте чуть позже."
+            : "Не удалось проверить промокод. Попробуйте ещё раз.",
+      );
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+  const removePromo = () => {
+    setPromo(null);
+    setPromoError("");
+    setPromoInput("");
+  };
+
+  const runBest = (n: number) => {
+    if (!layout || !inventory) return;
+    haptic.selection();
+    setBestCount(n);
+    const r = recommendSeats(layout, inventory, n, filters);
+    setBest({ ids: r?.seatIds ?? [], nonce: (best?.nonce ?? 0) + 1, together: r?.together ?? false, none: !r });
+  };
+  const takeBest = () => {
+    if (!best || best.ids.length === 0 || !inventory) return;
+    const free = best.ids.filter((id) => isFree(inventory, id));
+    setPicked((cur) => [...new Set([...cur, ...free])].slice(0, MAX_TICKETS));
+    setBest(null);
+    haptic.notify("success");
+  };
 
   // «Назад» с экрана подтверждения — на афишу, а не обратно к схеме
   useBackOverride(confirmed ? () => navigate("/", { replace: true }) : null);
@@ -335,8 +403,8 @@ export default function BookingPage() {
         </p>
       </header>
 
-      {/* Пять ценовых категорий видны сразу (переносятся на вторую строку); ничего не выбрано = показаны все */}
-      <div className={styles.priceFilters} role="group" aria-label="Цена места">
+      {/* Все ценовые категории — в один ряд без прокрутки (сетка на равные колонки); ничего не выбрано = показаны все */}
+      <div className={styles.priceFilters} role="group" aria-label="Цена места, рубли" data-count={tiers.length}>
         {tiers.map((p, i) => (
           <button
             key={p}
@@ -347,13 +415,13 @@ export default function BookingPage() {
             style={{ "--c": tierColors[i] } as React.CSSProperties}
             onClick={() => toggleFilter(p)}
           >
-            {filters.has(p) ? <Icon name="check" size={13} /> : <span className={styles.priceDot} aria-hidden="true" />}
-            {money(p)}
+            {filters.has(p) ? <Icon name="check" size={12} /> : <span className={styles.priceDot} aria-hidden="true" />}
+            <span aria-label={money(p)}>{formatNumber(p / 100)}</span>
           </button>
         ))}
       </div>
 
-      <HallMap layout={layout} inventory={inventory} selected={selected} filters={filters} onSeat={onSeat} />
+      <HallMap layout={layout} inventory={inventory} selected={selected} filters={filters} onSeat={onSeat} recommended={best && best.ids.length ? { ids: best.ids, nonce: best.nonce } : null} />
 
       <div className={styles.seatBar}>
         {/* Информация о месте появляется после нажатия; пока места не трогали, строка не занимает высоту */}
@@ -400,16 +468,95 @@ export default function BookingPage() {
           </div>
         )}
 
+        {/* Лучшие места: подсказка по свободным местам; ничего не выбирает и не резервирует сама */}
+        <div className={styles.tools}>
+          <button type="button" className={styles.tool} aria-expanded={bestOpen} onClick={() => setBestOpen((v) => !v)} data-testid="best-toggle" disabled={busy}>
+            <Icon name="star" size={14} /> Лучшие места
+          </button>
+          {config.promoEnabled && picked.length > 0 && (
+            <button type="button" className={styles.tool} aria-expanded={promoOpen} onClick={() => setPromoOpen((v) => !v)} data-testid="promo-toggle" disabled={busy}>
+              <Icon name="ticket" size={14} /> {promo?.valid ? `Промокод ${promo.code}` : "Ввести промокод"}
+            </button>
+          )}
+        </div>
+        {bestOpen && (
+          <div className={styles.panel} data-testid="best-panel">
+            <div className={styles.panelRow} role="group" aria-label="Сколько мест нужно">
+              <span>Сколько мест?</span>
+              {[1, 2, 3, 4].map((n) => (
+                <button key={n} type="button" className={styles.count} aria-pressed={bestCount === n} data-count={n} onClick={() => runBest(n)}>
+                  {n}
+                </button>
+              ))}
+            </div>
+            {best && (
+              <p className={styles.panelNote} data-testid="best-result" role="status">
+                {best.none
+                  ? "Свободных мест для такого заказа не нашлось."
+                  : `${best.together ? "Рядом друг с другом" : "Ближайшие свободные места"}: ближе к сцене и к центру. Это подсказка, а не гарантия обзора.`}
+                {!best.none && (
+                  <Button size="sm" variant="secondary" onClick={takeBest} data-testid="best-take">
+                    Выбрать эти места
+                  </Button>
+                )}
+              </p>
+            )}
+          </div>
+        )}
+        {config.promoEnabled && promoOpen && picked.length > 0 && (
+          <div className={styles.panel} data-testid="promo-panel">
+            {promo?.valid ? (
+              <>
+                <dl className={styles.promoRows} data-testid="promo-rows">
+                  <div><dt>Сумма</dt><dd data-testid="promo-subtotal">{money(promo.subtotal_minor)}</dd></div>
+                  <div><dt>Скидка</dt><dd data-testid="promo-discount">−{money(promo.discount_minor)}</dd></div>
+                  <div><dt>К оплате</dt><dd data-testid="promo-total"><strong>{money(promo.total_minor)}</strong></dd></div>
+                </dl>
+                <Button size="sm" variant="secondary" onClick={removePromo} data-testid="promo-remove">
+                  Убрать промокод
+                </Button>
+              </>
+            ) : (
+              <form
+                className={styles.promoForm}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void applyPromo();
+                }}
+              >
+                <input
+                  className={styles.input}
+                  value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                  placeholder="Промокод"
+                  aria-label="Промокод"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  maxLength={32}
+                  aria-invalid={promoError ? true : undefined}
+                  data-testid="promo-input"
+                />
+                <Button size="sm" type="submit" loading={promoBusy} disabled={!promoInput.trim()} data-testid="promo-apply">
+                  Применить
+                </Button>
+              </form>
+            )}
+            {promoError && (
+              <p className={styles.fieldError} role="alert" data-testid="promo-error">
+                {promoError}
+              </p>
+            )}
+          </div>
+        )}
+
         {phase.kind === "delayed" ? (
           <Button block onClick={purchase.recheck}>
             Проверить ещё раз
           </Button>
         ) : (
-          !nativeMain && (
-            <Button block disabled={picked.length === 0} loading={busy} onClick={startBuy}>
-              {buyLabel}
-            </Button>
-          )
+          <Button block disabled={picked.length === 0} loading={busy} onClick={startBuy} data-testid="buy">
+            {buyLabel}
+          </Button>
         )}
       </div>
     </div>

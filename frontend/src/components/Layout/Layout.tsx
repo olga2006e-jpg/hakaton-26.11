@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { backButton } from "../../telegram/webapp";
+import { backButton, mainButton } from "../../telegram/webapp";
 import BackButton from "../BackButton/BackButton";
 import { BackProvider, useBack } from "./BackContext";
 import styles from "./Layout.module.css";
@@ -31,6 +31,12 @@ function Shell() {
     backButton.show(onNativeBack);
     return () => backButton.hide(onNativeBack);
   }, [canGoBack]);
+
+  // Основные действия — фирменные HTML-кнопки приложения; нативную MainButton Telegram (синяя, скруглённая) не показываем,
+  // чтобы не было дублей. Прячем при запуске на случай, если клиент оставил её с прошлого экрана.
+  useEffect(() => {
+    mainButton.hide();
+  }, []);
 
   // Новый экран всегда открываем с начала
   useEffect(() => {

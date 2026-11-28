@@ -150,6 +150,7 @@ export const mockApi: Api = {
     getHall: () => Promise.resolve(null),
     getSeats: () => Promise.reject(new Error("Покупка недоступна")),
     createOrder: () => Promise.reject(new Error("Покупка недоступна")),
+    quotePromo: () => Promise.reject(new Error("Промокоды недоступны")),
     getOrder: () => Promise.reject(new Error("Покупка недоступна")),
     cancelOrder: () => Promise.resolve(),
   },

@@ -178,3 +178,18 @@ export interface OrderStatus {
   test_mode?: boolean;
   tickets?: OrderTicket[];
 }
+
+/**
+ * Ответ сервера на проверку промокода. Все суммы считает backend (в минимальных единицах); клиент ничего не вычисляет.
+ * Контракт предложен backend-команде (docs/BACKEND_PROMO_AND_VIDEO_CONTRACT.md) и пока не реализован.
+ */
+export interface PromoQuote {
+  code: string;
+  valid: boolean;
+  /** Причина отказа для зрителя (на русском), если valid=false */
+  message?: string | null;
+  subtotal_minor: number;
+  discount_minor: number;
+  total_minor: number;
+  currency: string;
+}

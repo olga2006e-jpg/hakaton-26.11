@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import type { ShowInput, ShowWithPerformances } from "../../api/types";
 import { useBackOverride } from "../../components/Layout/BackContext";
@@ -25,6 +26,7 @@ type View = { mode: "list" } | { mode: "create" } | { mode: "edit"; id: number }
  * Права проверяет backend: подпись initData + Telegram ID в ADMIN_IDS.
  */
 export default function AdminPage() {
+  const navigate = useNavigate();
   const auth = useAsync(() => api.authTelegram(), []);
   const isAdmin = !!auth.data?.is_admin;
   const shows = useAsync(() => (isAdmin ? api.admin.getShows() : Promise.resolve([])), [isAdmin]);
@@ -176,9 +178,14 @@ export default function AdminPage() {
         title="Кабинет"
         subtitle={`Здравствуйте, ${auth.data?.first_name}! Изменения сразу видны зрителям.`}
         action={
-          <Button size="sm" onClick={() => setView({ mode: "create" })}>
-            <Icon name="plus" size={14} /> Спектакль
-          </Button>
+          <div className={styles.headActions}>
+            <Button size="sm" variant="secondary" onClick={() => navigate("/")} data-testid="preview-app">
+              <Icon name="eye" size={14} /> Просмотр приложения
+            </Button>
+            <Button size="sm" onClick={() => setView({ mode: "create" })}>
+              <Icon name="plus" size={14} /> Спектакль
+            </Button>
+          </div>
         }
       />
       {banner}

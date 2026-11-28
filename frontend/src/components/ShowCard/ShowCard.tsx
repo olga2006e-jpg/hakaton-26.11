@@ -11,7 +11,7 @@ import { Skeleton } from "../ui/States";
 import styles from "./ShowCard.module.css";
 
 /**
- * Компактная карточка афиши: слева постер 3:4, справа название, дата, жанр и кнопка покупки.
+ * Карточка афиши: слева постер на всю высоту карточки, справа название, дата, жанр и кнопка покупки.
  * Клик по постеру/названию → страница спектакля; кнопка → сразу выбор мест (пока покупка не включена — страница спектакля).
  */
 export default function ShowCard({ show }: { show: Show }) {
@@ -21,35 +21,35 @@ export default function ShowCard({ show }: { show: Show }) {
   return (
     <article className={styles.card}>
       <Link to={`/show/${show.id}`} className={styles.media} aria-label={`Открыть спектакль «${show.title}»`}>
-        <Poster src={show.poster_url} title={show.title} ratio="3 / 4" />
+        <Poster src={show.poster_url} title={show.title} fill />
         <span className={styles.age}>{show.age_rating}+</span>
       </Link>
 
       <div className={styles.body}>
-        <Badges items={showBadges(show)} />
-        <Link to={`/show/${show.id}`} className={styles.titleLink}>
-          <FitTitle as="h2" className={styles.title} max={11}>
-            {show.title}
-          </FitTitle>
-        </Link>
-        {show.next_date && (
-          <p className={styles.date}>
-            {formatDayMonth(show.next_date)} · {formatWeekday(show.next_date)}, {formatTime(show.next_date)}
-          </p>
-        )}
-        <p className={styles.meta}>{[show.genre, formatDuration(show.duration_minutes)].filter(Boolean).join(" · ")}</p>
+        <div className={styles.info}>
+          <Badges items={showBadges(show)} />
+          <Link to={`/show/${show.id}`} className={styles.titleLink}>
+            <FitTitle as="h2" className={styles.title} max={16}>
+              {show.title}
+            </FitTitle>
+          </Link>
+          {show.next_date && (
+            <p className={styles.date}>
+              {formatDayMonth(show.next_date)} · {formatWeekday(show.next_date)}, {formatTime(show.next_date)}
+            </p>
+          )}
+          <p className={styles.meta}>{[show.genre, formatDuration(show.duration_minutes)].filter(Boolean).join(" · ")}</p>
+          {show.short_description?.trim() && <p className={styles.blurb}>{show.short_description}</p>}
+        </div>
         <Button
           block
           size="sm"
           className={styles.buy}
           disabled={!hasTickets}
+          aria-label={hasTickets ? `Билеты от ${formatPrice(show.price_from!)}` : undefined}
           onClick={() => navigate(config.purchasingEnabled ? `/booking/${show.id}` : `/show/${show.id}`)}
         >
-          {hasTickets
-            ? config.purchasingEnabled
-              ? `Билеты от ${formatPrice(show.price_from!)}`
-              : `Подробнее · от ${formatPrice(show.price_from!)}`
-            : "Скоро в продаже"}
+          {hasTickets ? `От ${formatPrice(show.price_from!)}` : "Скоро в продаже"}
         </Button>
       </div>
     </article>
@@ -60,7 +60,7 @@ export function ShowCardSkeleton() {
   return (
     <div className={styles.card} aria-hidden="true">
       <div className={styles.media}>
-        <Skeleton height={0} style={{ aspectRatio: "3 / 4", height: "auto" }} />
+        <Skeleton height="100%" style={{ position: "absolute", inset: 0 }} />
       </div>
       <div className={styles.body}>
         <Skeleton width="45%" height={12} />
