@@ -8,6 +8,9 @@ import type {
   PublicConfig,
   PublicationConfig,
   PublicationDraft,
+  PublicStories,
+  StoryAdmin,
+  StoryInput,
   PublicationResult,
   CheckoutOrder,
   HallLayout,
@@ -80,6 +83,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const message = describeError(res.status, body?.detail);
     throw new ApiError(res.status, message, body);
   }
+  if (res.status === 204) return undefined as T; // успешный ответ без тела (удаление)
   return res.json() as Promise<T>;
 }
 
@@ -88,6 +92,8 @@ const json = (data: unknown) => JSON.stringify(data);
 /** Все методы API в одном объекте. Тот же интерфейс реализуют моки. */
 export interface Api {
   getShows(): Promise<Show[]>;
+  /** Истории главного экрана. Ошибка/404 — приложение показывает истории по афише. */
+  getStories(): Promise<PublicStories>;
   getShow(id: number): Promise<ShowWithPerformances>;
   authTelegram(): Promise<Me>;
   /** Контакты кассы и ссылки на документы; ошибка не критична (экран использует запасные значения) */
@@ -118,7 +124,14 @@ export interface Api {
     publications: {
       config(): Promise<PublicationConfig>;
       draft(showId: number, performanceId: number | null): Promise<PublicationDraft>;
-      publish(body: { show_id: number; performance_id: number | null; text: string; media_url: string | null; idempotency_key: string }): Promise<PublicationResult>;
+      publish(body: { show_id: number; performance_id: number | null; text: string; media_url: string | null; idempotency_key: string; target?: "channel" | "me" }): Promise<PublicationResult>;
+    };
+    stories: {
+      list(): Promise<StoryAdmin[]>;
+      create(data: StoryInput): Promise<StoryAdmin>;
+      update(id: number, data: StoryInput): Promise<StoryAdmin>;
+      remove(id: number): Promise<void>;
+      reorder(ids: number[]): Promise<void>;
     };
     uploadMedia(file: File, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<UploadedMedia>;
   };
@@ -167,6 +180,7 @@ function uploadMediaHttp(file: File, onProgress: (f: number) => void, signal?: A
 
 const httpApi: Api = {
   getShows: () => request<Show[]>("/api/shows"),
+  getStories: () => request<PublicStories>("/api/stories"),
   getShow: (id) => request<ShowWithPerformances>(`/api/shows/${id}`),
   authTelegram: () =>
     request<Me>("/api/auth/telegram", {
@@ -215,6 +229,17 @@ const httpApi: Api = {
         request<PublicationDraft>("/api/admin/publications/draft", { method: "POST", body: json({ show_id: showId, performance_id: performanceId }) }),
       publish: (body) =>
         request<PublicationResult>("/api/admin/publications/publish", { method: "POST", body: json({ ...body, confirm: true }) }),
+    },
+    stories: {
+      list: () => request<StoryAdmin[]>("/api/admin/stories"),
+      create: (data) => request<StoryAdmin>("/api/admin/stories", { method: "POST", body: json(data) }),
+      update: (id, data) => request<StoryAdmin>(`/api/admin/stories/${id}`, { method: "PUT", body: json(data) }),
+      remove: async (id) => {
+        await request<unknown>(`/api/admin/stories/${id}`, { method: "DELETE" });
+      },
+      reorder: async (ids) => {
+        await request<unknown>("/api/admin/stories/reorder", { method: "PUT", body: json({ ids }) });
+      },
     },
     uploadMedia: uploadMediaHttp,
   },

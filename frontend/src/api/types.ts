@@ -242,7 +242,7 @@ export interface PublicationConfig {
   button_text: string;
 }
 export interface PublicationResult {
-  status: "posted" | "dry_run";
+  status: "posted" | "dry_run" | "test_sent";
   already: boolean;
   message_id: number | null;
 }
@@ -260,4 +260,38 @@ export interface PromoQuote {
   discount_minor: number;
   total_minor: number;
   currency: string;
+}
+
+/** История главного экрана (управляется в кабинете независимо от каталога) */
+export interface StoryAdmin {
+  id: number;
+  title: string;
+  description: string;
+  media_url: string;
+  media_kind: "image" | "video";
+  duration_ms: number; // только для фото
+  show_id: number | null;
+  performance_id: number | null;
+  sort_order: number;
+  is_enabled: boolean;
+}
+export type StoryInput = Pick<StoryAdmin, "title" | "description" | "media_url" | "duration_ms" | "show_id" | "performance_id" | "is_enabled">;
+export const STORY_MIN_MS = 3000;
+export const STORY_MAX_MS = 15000;
+export const STORY_DEFAULT_MS = 7000;
+
+/** Публичная история: спектакль подставлен сервером актуальным (цена, ближайшая дата) */
+export interface PublicStory {
+  id: number;
+  title: string;
+  description: string;
+  media: { kind: "image" | "video"; src: string };
+  duration_ms: number;
+  show: Show | null;
+  performance_id: number | null;
+}
+export interface PublicStories {
+  /** false — сотрудники ещё не создали ни одной истории: показываем истории по афише */
+  configured: boolean;
+  items: PublicStory[];
 }

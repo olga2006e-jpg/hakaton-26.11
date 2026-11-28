@@ -8,6 +8,8 @@
   padding: 24px var(--page-x);
   text-align: center;
 }
+/* Ошибка: кнопка «Повторить» выше, а не в центре высокого экрана; свободное место остаётся внизу */
+.screenError { justify-content: flex-start; padding-top: max(72px, 16vh); }
 .logo { display: block; }
 .img { width: min(46vw, 168px); height: auto; }
 /* Вариант логотипа выбирает тема приложения (Telegram colorScheme → data-theme), а не только системная настройка */

@@ -16,7 +16,7 @@ interface Props {
  */
 export default function BrandLoader({ error, onRetry }: Props) {
   return (
-    <div className={styles.screen} role={error ? "alert" : "status"} aria-live="polite" aria-busy={!error} data-testid="brand-loader">
+    <div className={`${styles.screen} ${error ? styles.screenError : ""}`} role={error ? "alert" : "status"} aria-live="polite" aria-busy={!error} data-testid="brand-loader">
       <div className={styles.logo}>
         <img className={`${styles.img} ${styles.light}`} src={config.brandLogoLight} alt="" />
         <img className={`${styles.img} ${styles.dark}`} src={config.brandLogoDark} alt="" />

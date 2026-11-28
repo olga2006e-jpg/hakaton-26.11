@@ -141,6 +141,7 @@ export const mockApi: Api = {
           };
         }),
     ),
+  getStories: () => wait({ configured: false, items: [] }),
   getShow: (id) => {
     const s = shows.find((x) => x.id === id && x.is_active);
     return s ? wait(withPerfs(s)) : Promise.reject(new Error("Спектакль не найден"));
@@ -179,6 +180,13 @@ export const mockApi: Api = {
     deletePerformance: (id) => {
       performances = performances.filter((p) => p.id !== id);
       return wait({ ok: true });
+    },
+    stories: {
+      list: () => Promise.resolve([]),
+      create: () => Promise.reject(new ApiError(404, "Not Found")),
+      update: () => Promise.reject(new ApiError(404, "Not Found")),
+      remove: () => Promise.reject(new ApiError(404, "Not Found")),
+      reorder: () => Promise.reject(new ApiError(404, "Not Found")),
     },
     uploadMedia: () => Promise.reject(new ApiError(404, "Not Found")),
     getPromos: () => Promise.resolve([]),

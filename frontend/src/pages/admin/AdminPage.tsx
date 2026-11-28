@@ -16,15 +16,17 @@ import { EMPTY_SHOW, toInput } from "./adminUtils";
 import PromosPanel from "./PromosPanel";
 import PublicationsPanel from "./PublicationsPanel";
 import SessionsPanel from "./SessionsPanel";
+import StoriesPanel from "./StoriesPanel";
 import PosterThumb from "./PosterThumb";
 import ShowForm from "./ShowForm";
 import styles from "./admin.module.css";
 
 // Какой экран админки открыт: список, создание или редактирование
 type View = { mode: "list" } | { mode: "create" } | { mode: "edit"; id: number; group?: "media" };
-type Tab = "shows" | "sessions" | "media" | "promos" | "publications";
+type Tab = "shows" | "stories" | "sessions" | "media" | "promos" | "publications";
 const TABS: { id: Tab; label: string }[] = [
   { id: "shows", label: "Спектакли" },
+  { id: "stories", label: "Истории" },
   { id: "sessions", label: "Сеансы" },
   { id: "media", label: "Медиа" },
   { id: "promos", label: "Промокоды" },
@@ -188,15 +190,12 @@ export default function AdminPage() {
   // ---------- Разделы кабинета ----------
   return (
     <div className={`page ${styles.admin}`}>
-      <PageHeader
-        title="Кабинет"
-        subtitle={`Здравствуйте, ${auth.data?.first_name}! Изменения сразу видны зрителям.`}
-        action={
-          <Button size="sm" variant="secondary" onClick={() => navigate("/")} data-testid="preview-app">
-            <Icon name="eye" size={14} /> Просмотр приложения
-          </Button>
-        }
-      />
+      <div className={styles.previewRow}>
+        <button type="button" className={styles.previewLink} onClick={() => navigate("/")} data-testid="preview-app">
+          <Icon name="eye" size={18} /> Просмотр приложения
+        </button>
+      </div>
+      <PageHeader title="Кабинет" subtitle={`Здравствуйте, ${auth.data?.first_name}! Изменения сразу видны зрителям.`} />
       {banner}
 
       <div className={styles.tabs} role="tablist" aria-label="Разделы кабинета">
@@ -245,6 +244,8 @@ export default function AdminPage() {
           </ul>
         </>
       )}
+
+      {tab === "stories" && shows.data && <StoriesPanel shows={list} onMessage={notify} />}
 
       {tab === "sessions" && shows.data && <SessionsPanel shows={list} initialShowId={sessionsShow} onShowChange={setSessionsShow} onChanged={shows.reload} onMessage={notify} />}
 

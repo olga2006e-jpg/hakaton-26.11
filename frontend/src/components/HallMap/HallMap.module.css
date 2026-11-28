@@ -1,6 +1,6 @@
 /* Схема занимает всё свободное место экрана (родитель — flex-колонка) и не искажается: SVG вписывается через meet */
 .wrap {
-  flex: 1 1 auto;
+  flex: 0 1 auto; /* схема не растягивается на весь экран: под ней сразу идут действия, свободное место остаётся ниже */
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -8,8 +8,10 @@
 
 .frame {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 1 auto;
+  min-height: 260px;
+  /* рамка повторяет пропорции самой схемы (aspect-ratio задаёт компонент); по высоте — не больше экрана за вычетом панели действий */
+  max-height: max(280px, calc(var(--viewport-h) - 370px));
   width: 100%;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
@@ -48,7 +50,8 @@
 .hit[data-state="dimmed"] { cursor: default; }
 .hit:focus-visible { stroke: var(--accent-ink); stroke-width: 1.6; }
 
-.controls { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+/* Кнопки масштаба — над схемой, а не поверх неё: сцену и места они не закрывают */
+.controls { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 6px; }
 .controls button {
   width: 32px;
   height: 32px;

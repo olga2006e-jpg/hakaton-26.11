@@ -90,7 +90,7 @@ export default function StoryMedia({ media, title, active, paused, durationMs, o
           className={styles.img}
           src={imageSrc}
           draggable={false}
-          alt={`Афиша спектакля «${title}»`}
+          alt={title}
           decoding="async"
           onLoad={() => setImgState("loaded")}
           onError={() => setImgState("error")}

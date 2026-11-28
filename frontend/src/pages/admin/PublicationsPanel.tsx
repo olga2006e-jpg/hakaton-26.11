@@ -23,7 +23,7 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
   const [draft, setDraft] = useState<PublicationDraft | null>(null);
   const [text, setText] = useState("");
   const [media, setMedia] = useState("");
-  const [busy, setBusy] = useState<"draft" | "publish" | "upload" | null>(null);
+  const [busy, setBusy] = useState<"draft" | "publish" | "test" | "upload" | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [done, setDone] = useState<string>("");
@@ -78,9 +78,25 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
     }
   };
 
+  const sendTest = async () => {
+    if (!showId || !text.trim() || busy) return;
+    setBusy("test");
+    setError("");
+    try {
+      await api.admin.publications.publish({ show_id: showId, performance_id: perfId, text, media_url: media || null, idempotency_key: newKey(), target: "me" });
+      haptic.notify("success");
+      onMessage("Пробный пост отправлен вам в личные сообщения от бота. В канале ничего не появилось.", "ok");
+    } catch (e) {
+      haptic.notify("error");
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const publish = async () => {
     if (!showId || !text.trim() || busy) return;
-    if (!(await confirmAction("Опубликовать пост в канале? Отменить отправку нельзя."))) return;
+    if (!(await confirmAction("Опубликовать пост в канале? Он сразу станет виден подписчикам, отменить отправку нельзя."))) return;
     setBusy("publish");
     setError("");
     try {
@@ -96,9 +112,13 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
     }
   };
 
-  const copy = async () => {
-    const ok = await copyText(draft?.link ? `${text}\n\n${draft.link}` : text);
-    onMessage(ok ? "Текст со ссылкой скопирован" : "Не удалось скопировать — выделите текст вручную", ok ? "ok" : "error");
+  const copyPostText = async () => {
+    const ok = await copyText(text);
+    onMessage(ok ? "Текст скопирован. Кнопки «Купить билет» в нём нет — её добавляет только публикация из кабинета." : "Не удалось скопировать — выделите текст вручную", ok ? "ok" : "error");
+  };
+  const copyButtonLink = async () => {
+    const ok = draft?.link ? await copyText(draft.link) : false;
+    onMessage(ok ? "Ссылка скопирована" : "Не удалось скопировать ссылку", ok ? "ok" : "error");
   };
 
   if (shows.length === 0) return <p className={styles.hint}>Сначала создайте спектакль.</p>;
@@ -169,14 +189,20 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
       </li>
 
       <li className={styles.step}>
-        <h2 className={styles.stepTitle}>Предпросмотр</h2>
+        <h2 className={styles.stepTitle}>Так пост увидят в канале</h2>
         {draft ? (
-          <div className={styles.postPreview} data-testid="pub-preview">
-            {media && (isVideo(media) ? <video src={media} controls muted playsInline preload="metadata" /> : <img src={resolvePosterUrl(media)} alt="" />)}
-            <div className={styles.postText}>{text}</div>
-            <div className={styles.postBtn} data-testid="pub-button">{draft.button_text}</div>
-            <div className={styles.linkLine} data-testid="pub-link">{draft.link || "Ссылка появится, когда на сервере указано имя бота."}</div>
-          </div>
+          <>
+            <div className={styles.tgPost} data-testid="pub-preview">
+              <div className={styles.tgBubble}>
+                {media && (isVideo(media) ? <video src={media} controls muted playsInline preload="metadata" /> : <img src={resolvePosterUrl(media)} alt="" />)}
+                <div className={styles.postText} data-testid="pub-preview-text">{text}</div>
+              </div>
+              <div className={styles.tgButton} data-testid="pub-button" role="presentation">{draft.button_text}</div>
+            </div>
+            <p className={styles.hint} data-testid="pub-link">
+              Кнопка откроет: {draft.link ? (perfId ? "выбранный сеанс" : "страницу спектакля") : "ссылка появится, когда на сервере указано имя бота"}. Ссылку в текст вставлять не нужно — она уже в кнопке.
+            </p>
+          </>
         ) : (
           <p className={styles.hint}>Сначала составьте текст.</p>
         )}
@@ -186,16 +212,35 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
         <h2 className={styles.stepTitle}>Отправка</h2>
         {c && !canPublish && (
           <p className={styles.notice} role="note" data-testid="pub-config-note">
-            Публикация в канал пока не настроена на сервере{!c.channel_configured ? " (не указан канал)" : !c.link_configured ? " (не указано имя бота)" : ""}. Текст со ссылкой можно скопировать и опубликовать вручную.
+            Публикация в канал пока не настроена на сервере{!c.channel_configured ? " (не указан канал)" : !c.link_configured ? " (не указано имя бота)" : ""}.
           </p>
         )}
         {c?.dry_run && <p className={styles.notice} role="note">Тестовый режим: пост проверяется, но в канал не отправляется.</p>}
-        <div className={styles.formActions}>
-          <Button variant="secondary" onClick={copy} disabled={!draft || !text.trim()} data-testid="pub-copy">Скопировать текст</Button>
-          <Button onClick={publish} loading={busy === "publish"} disabled={!draft || !text.trim() || !canPublish || !!done || busy === "upload"} data-testid="pub-publish">
-            Опубликовать в канал
+
+        <div className={styles.sendBlock}>
+          <h3>1. Проверьте на себе</h3>
+          <p className={styles.hint}>Бот пришлёт этот пост только вам в личные сообщения — ровно в таком виде, как увидят подписчики. В канал ничего не уходит.</p>
+          <Button variant="secondary" onClick={sendTest} loading={busy === "test"} disabled={!draft || !text.trim() || !c?.bot_configured || busy === "upload" || busy === "publish"} data-testid="pub-test">
+            Отправить пробный пост мне
           </Button>
         </div>
+
+        <div className={styles.sendBlock}>
+          <h3>2. Опубликуйте в канале</h3>
+          <p className={styles.hint}>Пост сразу появится в канале с кнопкой «Купить билет». Отменить отправку нельзя.</p>
+          <Button onClick={publish} loading={busy === "publish"} disabled={!draft || !text.trim() || !canPublish || !!done || busy === "upload" || busy === "test"} data-testid="pub-publish">
+            Опубликовать в канале
+          </Button>
+        </div>
+
+        <details className={styles.urlAlt}>
+          <summary>Опубликовать вручную (без кнопки)</summary>
+          <p className={styles.hint}>Если вставить скопированный текст в канал самостоятельно, он выйдет простым сообщением. Кнопку «Купить билет» добавляет только публикация из кабинета.</p>
+          <div className={styles.formActions}>
+            <Button variant="secondary" onClick={copyPostText} disabled={!draft || !text.trim()} data-testid="pub-copy">Скопировать текст</Button>
+            <Button variant="secondary" onClick={copyButtonLink} disabled={!draft?.link} data-testid="pub-copy-link">Скопировать ссылку</Button>
+          </div>
+        </details>
         {done && <p className={`${styles.banner} ${styles.ok}`} role="status" data-testid="pub-done">{done}</p>}
         {error && <p className={styles.fieldError} role="alert" data-testid="pub-error">{error}</p>}
       </li>

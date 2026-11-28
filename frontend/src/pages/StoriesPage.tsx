@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { Performance, Show } from "../api/types";
+import { STORY_DEFAULT_MS } from "../api/types";
 import BrandLoader from "../components/BrandLoader/BrandLoader";
 import SessionSheet from "../components/SessionSheet/SessionSheet";
 import StoryMedia, { safeVideoUrl, type StoryMediaSource } from "../components/StoryMedia/StoryMedia";
@@ -26,20 +27,19 @@ const TAP_SLOP_PX = 10;
 const STORE_KEY = "stories.active";
 
 /** Активная история запоминается по ID спектакля: возврат со страницы спектакля/оформления открывает ту же историю */
-let activeId: number | null = null;
-function readActive(): number | null {
+let activeId: string | null = null;
+function readActive(): string | null {
   if (activeId != null) return activeId;
   try {
-    const v = Number(sessionStorage.getItem(STORE_KEY));
-    return v > 0 ? v : null;
+    return sessionStorage.getItem(STORE_KEY) || null;
   } catch {
     return null;
   }
 }
-function writeActive(id: number) {
-  activeId = id;
+function writeActive(key: string) {
+  activeId = key;
   try {
-    sessionStorage.setItem(STORE_KEY, String(id));
+    sessionStorage.setItem(STORE_KEY, key);
   } catch {
     /* хранилище может быть недоступно — не критично */
   }
@@ -53,6 +53,44 @@ export function storyMediaFor(show: Pick<Show, "poster_url" | "gallery" | "trail
   return poster ? { kind: "image", src: poster } : null;
 }
 
+/** Одна история на экране: либо созданная сотрудниками, либо (пока ни одной нет) собранная по афише спектакля */
+export interface StoryItem {
+  key: string;
+  title: string;
+  description: string;
+  media: StoryMediaSource | null;
+  /** Длительность показа фото, мс (у видео — фактическая длина ролика) */
+  durationMs: number;
+  show: Show | null;
+  performanceId: number | null;
+}
+
+export function itemFromShow(show: Show): StoryItem {
+  return { key: `show-${show.id}`, title: show.title, description: "", media: storyMediaFor(show), durationMs: 0, show, performanceId: null };
+}
+
+/** Сначала истории из кабинета; если сотрудники ещё ничего не создали (или сервер не ответил) — истории по афише, как раньше */
+async function loadItems(): Promise<StoryItem[]> {
+  const res = await api.getStories().catch(() => null);
+  if (res?.configured) {
+    return res.items.map((i) => ({
+      key: `story-${i.id}`,
+      title: i.title,
+      description: i.description,
+      media: i.media.kind === "video" ? { kind: "video", src: i.media.src, poster: i.show?.poster_url } : { kind: "image", src: i.media.src },
+      durationMs: i.duration_ms,
+      show: i.show,
+      performanceId: i.performance_id,
+    }));
+  }
+  const shows = [...(await api.getShows())].sort((a, b) => {
+    if (!a.next_date) return 1;
+    if (!b.next_date) return -1;
+    return a.next_date.localeCompare(b.next_date) || a.sort_order - b.sort_order;
+  });
+  return shows.map(itemFromShow);
+}
+
 /**
  * Главный экран: полноэкранные «истории» по реальным спектаклям. Всё поверх медиа, без карточек под картинкой.
  * Касание справа/слева, свайп, удержание = пауза, автопереход по концу истории; один тонкий индикатор внизу.
@@ -60,17 +98,8 @@ export function storyMediaFor(show: Pick<Show, "poster_url" | "gallery" | "trail
 export default function StoriesPage() {
   const navigate = useNavigate();
   const role = useRole();
-  const { data, loading, error, reload } = useAsync(() => api.getShows(), []);
-
-  const shows = useMemo(
-    () =>
-      [...(data ?? [])].sort((a, b) => {
-        if (!a.next_date) return 1;
-        if (!b.next_date) return -1;
-        return a.next_date.localeCompare(b.next_date) || a.sort_order - b.sort_order;
-      }),
-    [data],
-  );
+  const { data, loading, error, reload } = useAsync(loadItems, []);
+  const shows = useMemo(() => data ?? [], [data]);
 
   const [index, setIndex] = useState(0);
   const [nonce, setNonce] = useState(0); // «заново» для текущей истории (назад с первой)
@@ -87,7 +116,7 @@ export default function StoriesPage() {
     if (restored.current || shows.length === 0) return;
     restored.current = true;
     const id = readActive();
-    const i = shows.findIndex((s) => s.id === id);
+    const i = shows.findIndex((s) => s.key === id);
     if (i > 0) setIndex(i);
   }, [shows]);
 
@@ -123,7 +152,7 @@ export default function StoriesPage() {
       }
       const nextIndex = (index + delta + shows.length) % shows.length;
       haptic.selection();
-      writeActive(shows[nextIndex].id); // запоминаем по ID: возврат с другого экрана откроет эту же историю
+      writeActive(shows[nextIndex].key); // запоминаем по ID: возврат с другого экрана откроет эту же историю
       setIndex(nextIndex);
     },
     [shows.length, index, setProgress],
@@ -186,22 +215,28 @@ export default function StoriesPage() {
     navigate(isExternalSale(perf) ? `/show/${show.id}` : `/booking/${show.id}?perf=${perf.id}`);
   };
   const onBuy = async () => {
-    if (!current || buying) return;
+    const show = current?.show;
+    if (!show || buying) return;
     setNotice("");
     if (!config.purchasingEnabled) {
-      navigate(`/show/${current.id}`); // продажа не включена: страница спектакля (без внешних сайтов)
+      navigate(`/show/${show.id}`); // продажа не включена: страница спектакля (без внешних сайтов)
       return;
     }
     setBuying(true);
     try {
-      const full = await api.getShow(current.id);
+      const full = await api.getShow(show.id);
       const sessions = upcoming(full.performances).filter(isBuyable).filter((p) => isExternalSale(p) || config.purchasingEnabled);
+      const chosen = current.performanceId ? sessions.find((p) => p.id === current.performanceId) : undefined;
       if (sessions.length === 0) setNotice("Билетов на ближайшие сеансы нет.");
-      else if (sessions.length === 1) {
+      else if (chosen) {
+        // История привязана к конкретному сеансу — ведём прямо на него
+        if (isExternalSale(chosen)) navigate(`/show/${show.id}`);
+        else goSeats(show, chosen);
+      } else if (sessions.length === 1) {
         // Единственный сеанс у оператора: переход к нему только с явной кнопки «Купить у оператора» на странице спектакля
-        if (isExternalSale(sessions[0])) navigate(`/show/${current.id}`);
-        else goSeats(current, sessions[0]);
-      } else setSheet({ show: current, sessions });
+        if (isExternalSale(sessions[0])) navigate(`/show/${show.id}`);
+        else goSeats(show, sessions[0]);
+      } else setSheet({ show, sessions });
     } catch {
       setNotice("Не удалось загрузить сеансы. Попробуйте ещё раз.");
     } finally {
@@ -230,17 +265,18 @@ export default function StoriesPage() {
     );
   }
 
-  const hasTickets = current.price_from != null;
+  const show = current.show;
+  const hasTickets = show?.price_from != null;
   const paused = held || hidden || !!sheet;
-  const when = current.next_date
-    ? `${formatDayMonth(current.next_date)} · ${formatWeekday(current.next_date)}, ${formatTime(current.next_date)}`
-    : "";
+  const when = show?.next_date ? `${formatDayMonth(show.next_date)} · ${formatWeekday(show.next_date)}, ${formatTime(show.next_date)}` : "";
+  const metaLine = show ? [when, hasTickets ? `от ${formatPrice(show.price_from!)}` : ""].filter(Boolean).join(" · ") || `${show.age_rating}+` : "";
 
   return (
     <div
       className={styles.stage}
       data-testid="stories"
-      data-show-id={current.id}
+      data-show-id={show?.id ?? ""}
+      data-story={current.key}
       data-index={index}
       data-paused={paused ? "1" : "0"}
       onPointerDown={onPointerDown}
@@ -249,12 +285,12 @@ export default function StoriesPage() {
       onPointerCancel={onPointerCancel}
     >
       <StoryMedia
-        key={`${current.id}-${nonce}`}
-        media={storyMediaFor(current)}
+        key={`${current.key}-${nonce}`}
+        media={current.media}
         title={current.title}
         active
         paused={paused}
-        durationMs={config.storyImageMs}
+        durationMs={current.durationMs || config.storyImageMs || STORY_DEFAULT_MS}
         onProgress={setProgress}
         onEnded={next}
       />
@@ -274,23 +310,34 @@ export default function StoriesPage() {
       </div>
 
       <div className={styles.info}>
-        <Badges items={showBadges(current)} />
-        <FitTitle as="h1" className={styles.title} max={22}>
-          {current.title}
-        </FitTitle>
-        <p className={styles.meta} data-testid="story-meta">
-          {[when, hasTickets ? `от ${formatPrice(current.price_from!)}` : ""].filter(Boolean).join(" · ") || `${current.age_rating}+`}
-        </p>
+        {show && <Badges items={showBadges(show)} />}
+        {current.title && (
+          <FitTitle as="h1" className={styles.title} max={22}>
+            {current.title}
+          </FitTitle>
+        )}
+        {current.description && (
+          <p className={styles.meta} data-testid="story-desc">
+            {current.description}
+          </p>
+        )}
+        {metaLine && (
+          <p className={styles.meta} data-testid="story-meta">
+            {metaLine}
+          </p>
+        )}
         {notice && (
           <p className={styles.notice} role="alert" data-ctl>
             {notice}
           </p>
         )}
-        <div data-ctl>
-          <Button block disabled={!hasTickets} loading={buying} onClick={onBuy} data-testid="story-buy">
-            {hasTickets ? "Выбрать места" : "Скоро в продаже"}
-          </Button>
-        </div>
+        {show && (
+          <div data-ctl>
+            <Button block disabled={!hasTickets} loading={buying} onClick={onBuy} data-testid="story-buy">
+              {hasTickets ? "Выбрать места" : "Скоро в продаже"}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Единственный индикатор — тонкая линия внизу экрана: реальный прогресс текущей истории */}
