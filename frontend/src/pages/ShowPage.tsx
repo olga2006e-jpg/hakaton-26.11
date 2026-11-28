@@ -9,6 +9,7 @@ import { EmptyState, ErrorState } from "../components/ui/States";
 import { useAsync } from "../hooks/useAsync";
 import { haptic } from "../telegram/webapp";
 import { isBuyable, upcoming } from "../utils/shows";
+import { isExternalSale, openOperator } from "../utils/sales";
 import { config } from "../config";
 import styles from "./pages.module.css";
 
@@ -19,17 +20,28 @@ export default function ShowPage() {
   const { data: show, loading, error, reload } = useAsync(() => api.getShow(showId), [showId]);
   const [sheet, setSheet] = useState(false);
 
-  const buyable = useMemo(() => upcoming(show?.performances).filter(isBuyable), [show]);
+  // Сеансы, которые можно купить: нативно (если покупка включена) или у оператора (если так настроено для сеанса)
+  const buyable = useMemo(
+    () => upcoming(show?.performances).filter(isBuyable).filter((p) => isExternalSale(p) || config.purchasingEnabled),
+    [show],
+  );
+  const allExternal = buyable.length > 0 && buyable.every(isExternalSale);
 
-  // Сеанс всегда передаётся явно (?perf=ID) — экран мест никогда не подставляет «подходящий» сеанс сам
+  // Сеанс всегда передаётся явно (?perf=ID) — экран мест никогда не подставляет «подходящий» сеанс сам.
+  // Сеанс у оператора открывает ссылку ЭТОГО сеанса — только по нажатию на явную кнопку/пункт «у оператора».
   const goSeats = (perf: Performance) => {
-    if (!config.purchasingEnabled || !show) return; // пока покупка не включена, перейти к местам нельзя ни кнопкой, ни листом
+    if (!show) return;
     setSheet(false);
+    if (isExternalSale(perf)) {
+      openOperator(perf);
+      return;
+    }
+    if (!config.purchasingEnabled) return; // пока покупка не включена, перейти к местам нельзя ни кнопкой, ни листом
     navigate(`/booking/${show.id}?perf=${perf.id}`);
   };
-  // Один сеанс → сразу к залу; несколько → компактный выбор даты и времени
+  // Один сеанс → сразу к залу (или к оператору); несколько → компактный выбор даты и времени
   const onCta = () => {
-    if (!config.purchasingEnabled || buyable.length === 0) return;
+    if (buyable.length === 0) return;
     if (buyable.length === 1) goSeats(buyable[0]);
     else setSheet(true);
   };
@@ -70,7 +82,7 @@ export default function ShowPage() {
   }
 
   if (!show) return null;
-  const canOpen = config.purchasingEnabled && buyable.length > 0;
+  const canOpen = buyable.length > 0;
 
   return (
     <div className={`page ${styles.showPage}`}>
@@ -78,7 +90,7 @@ export default function ShowPage() {
         show={show}
         cta={
           <Button block disabled={!canOpen} onClick={onCta} data-testid="select-seats" aria-haspopup={buyable.length > 1 ? "dialog" : undefined}>
-            {buyable.length === 0 ? "Нет билетов в продаже" : config.purchasingEnabled ? "Выбрать места" : "Продажа скоро откроется"}
+            {buyable.length === 0 ? (config.purchasingEnabled ? "Нет билетов в продаже" : "Продажа скоро откроется") : allExternal ? "Купить у оператора" : "Выбрать места"}
           </Button>
         }
       />

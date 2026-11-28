@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Performance } from "../../api/types";
 import { haptic } from "../../telegram/webapp";
 import { formatDayMonth, formatPrice, formatTime, formatWeekday, sceneLabel } from "../../utils/format";
+import { isExternalSale } from "../../utils/sales";
 import styles from "./SessionSheet.module.css";
 
 interface Props {
@@ -52,7 +53,10 @@ export default function SessionSheet({ title, sessions, onPick, onClose }: Props
                   </strong>
                   <span>{sceneLabel(p.scene)}</span>
                 </span>
-                <span className={styles.price}>{p.min_price != null ? `от ${formatPrice(p.min_price)}` : "В продаже"}</span>
+                <span className={styles.price}>
+                  {p.min_price != null ? `от ${formatPrice(p.min_price)}` : "В продаже"}
+                  {isExternalSale(p) && <small className={styles.op}>у оператора</small>}
+                </span>
               </button>
             </li>
           ))}

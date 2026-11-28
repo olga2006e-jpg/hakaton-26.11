@@ -51,6 +51,8 @@ export function usePurchase() {
   const inFlight = useRef(false); // защита от повторных нажатий (двойной тап, MainButton + кнопка)
   const alive = useRef(true);
   const key = useRef<{ sig: string; value: string } | null>(null);
+  // Что именно мы оплачивали: итоговый экран показывается, только если подтверждённый заказ с этим совпадает
+  const expected = useRef<{ total: number; count: number; currency: string } | null>(null);
 
   useEffect(() => {
     alive.current = true;
@@ -68,6 +70,12 @@ export function usePurchase() {
         if (!alive.current) return;
         if (order.status === "confirmed") {
           key.current = null;
+          const exp = expected.current;
+          // Сверка: сумма, валюта и число билетов подтверждённого заказа = то, что мы оплачивали. Иначе «куплено» не показываем.
+          if (exp && (order.total_minor !== exp.total || order.currency !== exp.currency || (order.tickets && order.tickets.length !== exp.count))) {
+            setPhase({ kind: "failed", message: `Данные заказа${order.number ? ` ${order.number}` : ""} не совпали с покупкой. Не оплачивайте повторно — обратитесь в билетную кассу театра.` });
+            return;
+          }
           setPhase({ kind: "confirmed", order });
           return;
         }
@@ -162,6 +170,7 @@ export function usePurchase() {
           return;
         }
 
+        expected.current = { total: order.total_minor, count: input.seatIds.length, currency: order.currency };
         setPhase({ kind: "paying", orderId: order.order_id });
         let result;
         try {

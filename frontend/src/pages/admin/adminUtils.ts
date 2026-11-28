@@ -20,13 +20,14 @@ export const EMPTY_SHOW: ShowInput = {
   is_active: true,
   sort_order: 0,
   rating_yandex: null,
+  credits: [],
 };
 
 /** Show из API → тело запроса ShowIn (убираем лишние поля) */
 export function toInput(show: Show): ShowInput {
   // Деструктуризация: вынимаем ненужные поля, остальное попадает в rest
   const { id: _id, performances: _p, next_date: _n, price_from: _pf, ...rest } = show;
-  return { ...EMPTY_SHOW, ...rest };
+  return { ...EMPTY_SHOW, ...rest, credits: rest.credits ?? [] };
 }
 
 /** Состав в текст: по строке на роль — «Роль — Актёр» */

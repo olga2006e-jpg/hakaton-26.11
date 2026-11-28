@@ -53,3 +53,11 @@ export function sceneLabel(scene: string): string {
 }
 
 export const isPast = (iso: string) => new Date(iso).getTime() < Date.now();
+
+/** «4 декабря, 19:30» — по московскому времени театра, независимо от часового пояса телефона (запятая, а не «в», как у Intl) */
+export const formatLongDateTime = (iso: string) => {
+  const d = new Date(iso);
+  const day = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(d);
+  const time = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Moscow" }).format(d);
+  return `${day}, ${time}`;
+};

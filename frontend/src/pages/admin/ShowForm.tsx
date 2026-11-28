@@ -4,6 +4,7 @@ import Button from "../../components/ui/Button";
 import { isValidPosterUrl } from "../../utils/posters";
 import { useEffect } from "react";
 import { castToText, textToCast } from "./adminUtils";
+import CreditsField from "./CreditsField";
 import GalleryField from "./GalleryField";
 import MediaField from "./MediaField";
 import styles from "./admin.module.css";
@@ -48,8 +49,14 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
       mediaRef.current?.setAttribute("open", "");
       return;
     }
+    const credits = (form.credits ?? []).filter((c) => c.role.trim() || c.name.trim() || (c.note ?? "").trim());
+    if (credits.some((c) => !c.role.trim() || !c.name.trim())) {
+      setFormError("Постановочная группа: у каждой строки нужны должность и имя (или удалите пустую строку).");
+      e.currentTarget.querySelector<HTMLDetailsElement>("[data-testid=group-credits]")?.setAttribute("open", "");
+      return;
+    }
     setFormError("");
-    onSubmit({ ...form, title: form.title.trim(), cast: textToCast(castText), gallery: form.gallery.filter((g) => g.trim()) });
+    onSubmit({ ...form, title: form.title.trim(), cast: textToCast(castText), gallery: form.gallery.filter((g) => g.trim()), credits: credits.map((c) => ({ role: c.role.trim(), name: c.name.trim(), note: c.note?.trim() || null, photo_url: c.photo_url || null })) });
   };
 
   return (
@@ -113,7 +120,7 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
       </details>
 
       {/* ---------- 3. Постановочная группа ---------- */}
-      <details className={styles.group} open={openGroup === "credits" || undefined}>
+      <details className={styles.group} open={openGroup === "credits" || undefined} data-testid="group-credits">
         <summary>Постановочная группа</summary>
         <div className={styles.groupBody}>
           <label className={styles.field}>
@@ -124,7 +131,7 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
             <span>Режиссёр</span>
             <input name="director" value={form.director} onChange={onField} />
           </label>
-          <p className={styles.hint}>Остальные должности (художник, хореограф, композитор) появятся после поддержки структурированных credits на сервере.</p>
+          <CreditsField value={form.credits ?? []} onChange={(c) => setForm((f) => ({ ...f, credits: c }))} />
         </div>
       </details>
 

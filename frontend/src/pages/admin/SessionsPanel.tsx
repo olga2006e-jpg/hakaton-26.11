@@ -57,8 +57,8 @@ function draftFor(e: Editing, last?: Performance): Draft {
     max_price: String(p.max_price ?? 0),
     status: (e.kind === "dup" ? "on_sale" : p.status) as Draft["status"],
     ticket_url: url,
-    salesMode: url ? "external" : "native",
-    operator: guessOperator(url),
+    salesMode: p.sales_mode ?? (url ? "external" : "native"),
+    operator: p.operator || guessOperator(url),
   };
 }
 
@@ -82,6 +82,7 @@ export function validateDraft(d: Draft, editing: Editing, siblings: Performance[
   if (d.max_price.trim() === "" || !Number.isInteger(max) || max < 0) errors.max_price = "Целое число не меньше 0.";
   if (!errors.min_price && !errors.max_price && min > max) errors.max_price = "«До» не может быть меньше «От».";
   const url = d.ticket_url.trim();
+  if (d.salesMode === "external" && !url) errors.ticket_url = "Для продажи через оператора укажите ссылку на этот сеанс.";
   if (url) {
     if (!/^https:\/\/[^\s/]+\S*$/.test(url)) errors.ticket_url = "Ссылка должна начинаться с https:// и не содержать пробелов.";
     else {
@@ -152,6 +153,8 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
       min_price: Number(draft.min_price),
       max_price: Number(draft.max_price),
       status: draft.status,
+      sales_mode: draft.salesMode,
+      operator: draft.salesMode === "external" ? draft.operator : "",
     };
     setSaving(true);
     try {
@@ -197,7 +200,9 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
         <p className={styles.sessionMeta}>
           {sceneLabel(p.scene)} · {p.min_price != null ? formatPrice(p.min_price) : "—"}–{p.max_price != null ? formatPrice(p.max_price) : "—"}
         </p>
-        <p className={styles.sessionMeta}>{p.ticket_url ? "Ссылка оператора указана" : "Покупка внутри приложения"}</p>
+        <p className={styles.sessionMeta}>
+          {p.sales_mode === "external" ? `Продажа: у оператора${OPERATORS.find((o) => o.id === p.operator)?.id ? ` · ${OPERATORS.find((o) => o.id === p.operator)!.label}` : ""}` : "Продажа: в Telegram"}
+        </p>
         <div className={styles.sessionActions}>
           <button type="button" className={styles.tool} onClick={() => open({ kind: "edit", perf: p })} data-testid="s-edit">
             <Icon name="edit" size={16} /> Изменить
@@ -312,7 +317,7 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
               </button>
             </div>
             <p className={styles.notice} role="note" data-testid="sales-note">
-              Это пока только настройка в кабинете. Сервер сохраняет лишь ссылку на сеанс, внешний переход для зрителей не включён: покупка идёт внутри приложения.
+              Режим сохраняется на сервере. «Покупка в Telegram» — места и оплата внутри приложения. «Внешний оператор» — зрители увидят кнопку «Купить у оператора» и перейдут по ссылке этого сеанса; переход происходит только по нажатию.
             </p>
 
             {draft.salesMode === "external" ? (

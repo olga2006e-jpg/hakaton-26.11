@@ -154,6 +154,7 @@ export const mockApi: Api = {
     getOrder: () => Promise.reject(new Error("Покупка недоступна")),
     cancelOrder: () => Promise.resolve(),
   },
+  getPublicConfig: () => wait({ support: {}, privacy_url: null, terms_url: null }),
   authTelegram: () => wait({ telegram_id: 111111, first_name: "Демо", username: "demo", is_admin: true }),
   admin: {
     getShows: () => wait(shows.map(withPerfs)),
@@ -180,5 +181,13 @@ export const mockApi: Api = {
       return wait({ ok: true });
     },
     uploadMedia: () => Promise.reject(new ApiError(404, "Not Found")),
+    getPromos: () => Promise.resolve([]),
+    savePromo: () => Promise.reject(new ApiError(404, "Not Found")),
+    deletePromo: () => Promise.reject(new ApiError(404, "Not Found")),
+    publications: {
+      config: () => Promise.resolve({ channel_configured: false, bot_configured: false, link_configured: false, dry_run: false, button_text: "Купить билет" }),
+      draft: () => Promise.reject(new ApiError(404, "Not Found")),
+      publish: () => Promise.reject(new ApiError(404, "Not Found")),
+    },
   },
 };

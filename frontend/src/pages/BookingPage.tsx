@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import type { HallLayout, PromoQuote, SeatInventory } from "../api/types";
+import PurchaseDone from "../components/PurchaseDone/PurchaseDone";
 import HallMap from "../components/HallMap/HallMap";
 import { useBackOverride } from "../components/Layout/BackContext";
 import Button from "../components/ui/Button";
@@ -12,10 +13,11 @@ import { EmptyState, ErrorState, Skeleton } from "../components/ui/States";
 import { config } from "../config";
 import { useAsync } from "../hooks/useAsync";
 import { usePurchase } from "../hooks/usePurchase";
-import { haptic } from "../telegram/webapp";
+import { haptic, openExternalLink } from "../telegram/webapp";
 import { formatDateTime, formatPrice, plural } from "../utils/format";
 
 const formatNumber = (n: number) => new Intl.NumberFormat("ru-RU").format(n).replace(/\u00a0/g, " ");
+import { isExternalSale } from "../utils/sales";
 import { recommendSeats } from "../utils/bestSeats";
 import { indexSeats, isFree, minorToMajor, priceTiers, sectorTitles, tierColor } from "../utils/hall";
 import { MAX_TICKETS, isBuyable, upcoming } from "../utils/shows";
@@ -73,6 +75,7 @@ export default function BookingPage() {
   const [filters, setFilters] = useState<ReadonlySet<number>>(new Set());
   const [inspect, setInspect] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const publicCfg = useAsync(() => api.getPublicConfig().catch(() => null), []);
   const purchase = usePurchase();
   const { phase } = purchase;
 
@@ -267,6 +270,8 @@ export default function BookingPage() {
       </div>
     );
   }
+  // Сеанс продаётся у внешнего оператора: внутреннего выбора мест нет, кнопка «Купить у оператора» — на странице спектакля
+  if (show && perf && isExternalSale(perf)) return <Navigate to={`/show/${showId}`} replace />;
   // Нет выбранного сеанса (прямая ссылка без ?perf= или сеанс уже недоступен) — просим выбрать его на экране спектакля
   if (show && !perf && sessions.length > 0) return <Navigate to={`/show/${showId}`} replace />;
   if (!show || !perf) {
@@ -328,40 +333,14 @@ export default function BookingPage() {
 
   // ---------- Покупка подтверждена сервером ----------
   if (phase.kind === "confirmed") {
-    const order = phase.order;
     return (
-      <div className="page">
-        <div className={styles.done} role="status">
-          <span className={styles.doneIcon}>
-            <Icon name="check" size={26} />
-          </span>
-          <h2>Билеты куплены</h2>
-          <p>
-            {show.title}
-            <br />
-            {formatDateTime(perf.starts_at)}
-          </p>
-          <ul className={styles.seatList} data-testid="tickets">
-            {(order.tickets ?? []).map((t) => {
-              const ref = seatIndex.get(t.seat_id);
-              const label = t.seat_label || (ref ? titles[ref.sector.id] : "Место");
-              return (
-                <li key={t.id}>
-                  <span>{label}</span>
-                  <span>{money(t.price_minor)}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className={styles.doneTotal}>Оплачено: {money(order.total_minor)}</p>
-          {(order.test_mode || config.paymentTestMode) && (
-            <p className={styles.testNote}>Тестовая покупка: деньги не списывались, билеты недействительны.</p>
-          )}
-          <Button block onClick={() => navigate("/", { replace: true })}>
-            К афише
-          </Button>
-        </div>
-      </div>
+      <PurchaseDone
+        order={phase.order}
+        fallbackTitle={show.title}
+        fallbackStartsAt={perf.starts_at}
+        publicSupport={publicCfg.data?.support}
+        onDone={() => navigate("/", { replace: true })}
+      />
     );
   }
 
@@ -448,7 +427,7 @@ export default function BookingPage() {
             <ul className={styles.pickedList} aria-label="Выбранные места" data-testid="picked-list">
               {picked.map((sid) => {
                 const ref = seatIndex.get(sid)!;
-                const label = ref.seat.label || titles[ref.sector.id];
+                const label = ref.seat.label ? `${titles[ref.sector.id]}, ${ref.seat.label}` : titles[ref.sector.id];
                 return (
                   <li key={sid}>
                     <span>{label}</span>
@@ -569,9 +548,27 @@ export default function BookingPage() {
             Проверить ещё раз
           </Button>
         ) : (
-          <Button block disabled={picked.length === 0} loading={busy} onClick={startBuy} data-testid="buy">
-            {buyLabel}
-          </Button>
+          <>
+            <Button block disabled={picked.length === 0} loading={busy} onClick={startBuy} data-testid="buy">
+              {buyLabel}
+            </Button>
+            <p className={styles.legal} data-testid="legal">
+              Имя, почту и телефон для билетов вы укажете в окне оплаты Telegram.
+              {(publicCfg.data?.terms_url || publicCfg.data?.privacy_url) && (
+                <>
+                  {" "}Нажимая «Купить», вы принимаете{" "}
+                  {publicCfg.data?.terms_url && (
+                    <a href={publicCfg.data.terms_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.terms_url!); }}>условия покупки</a>
+                  )}
+                  {publicCfg.data?.terms_url && publicCfg.data?.privacy_url && " и "}
+                  {publicCfg.data?.privacy_url && (
+                    <a href={publicCfg.data.privacy_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.privacy_url!); }}>политику конфиденциальности</a>
+                  )}
+                  .
+                </>
+              )}
+            </p>
+          </>
         )}
       </div>
     </div>

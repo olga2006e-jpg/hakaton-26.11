@@ -2,7 +2,13 @@ import { config } from "../config";
 import { getInitData } from "../telegram/webapp";
 import { mockApi } from "./mocks";
 import type {
+  PromoAdmin,
+  PromoInput,
   PromoQuote,
+  PublicConfig,
+  PublicationConfig,
+  PublicationDraft,
+  PublicationResult,
   CheckoutOrder,
   HallLayout,
   Me,
@@ -84,6 +90,8 @@ export interface Api {
   getShows(): Promise<Show[]>;
   getShow(id: number): Promise<ShowWithPerformances>;
   authTelegram(): Promise<Me>;
+  /** Контакты кассы и ссылки на документы; ошибка не критична (экран использует запасные значения) */
+  getPublicConfig(): Promise<PublicConfig>;
   /** Покупка в приложении (контракт предложен backend-команде; до его реализации эти методы вернут 404 → «покупка недоступна») */
   purchase: {
     /** Геометрия зала сеанса; null — схемы для этого сеанса нет */
@@ -104,6 +112,14 @@ export interface Api {
     updatePerformance(id: number, data: PerformanceInput): Promise<Performance>;
     deletePerformance(id: number): Promise<{ ok: boolean }>;
     /** Загрузка файла с устройства (тело запроса = файл). Требует эндпоинт POST /api/admin/media; без него — ApiError 404/405. */
+    getPromos(): Promise<PromoAdmin[]>;
+    savePromo(id: number | null, data: PromoInput): Promise<PromoAdmin>;
+    deletePromo(id: number): Promise<{ ok: boolean }>;
+    publications: {
+      config(): Promise<PublicationConfig>;
+      draft(showId: number, performanceId: number | null): Promise<PublicationDraft>;
+      publish(body: { show_id: number; performance_id: number | null; text: string; media_url: string | null; idempotency_key: string }): Promise<PublicationResult>;
+    };
     uploadMedia(file: File, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<UploadedMedia>;
   };
 }
@@ -157,6 +173,7 @@ const httpApi: Api = {
       method: "POST",
       body: json({ init_data: getInitData(), dev_telegram_id: Number(config.devTelegramId) || 0 }),
     }),
+  getPublicConfig: () => request<PublicConfig>("/api/public-config"),
   purchase: {
     getHall: async (perfId) => {
       try {
@@ -188,6 +205,17 @@ const httpApi: Api = {
       request<Performance>(`/api/admin/shows/${showId}/performances`, { method: "POST", body: json(data) }),
     updatePerformance: (id, data) => request<Performance>(`/api/admin/performances/${id}`, { method: "PATCH", body: json(data) }),
     deletePerformance: (id) => request<{ ok: boolean }>(`/api/admin/performances/${id}`, { method: "DELETE" }),
+    getPromos: () => request<PromoAdmin[]>("/api/admin/promos"),
+    savePromo: (id, data) =>
+      request<PromoAdmin>(id ? `/api/admin/promos/${id}` : "/api/admin/promos", { method: id ? "PATCH" : "POST", body: json(data) }),
+    deletePromo: (id) => request<{ ok: boolean }>(`/api/admin/promos/${id}`, { method: "DELETE" }),
+    publications: {
+      config: () => request<PublicationConfig>("/api/admin/publications/config"),
+      draft: (showId, performanceId) =>
+        request<PublicationDraft>("/api/admin/publications/draft", { method: "POST", body: json({ show_id: showId, performance_id: performanceId }) }),
+      publish: (body) =>
+        request<PublicationResult>("/api/admin/publications/publish", { method: "POST", body: json({ ...body, confirm: true }) }),
+    },
     uploadMedia: uploadMediaHttp,
   },
 };

@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ApiError, api } from "../../api/client";
+import type { PublicationConfig, PublicationDraft, ShowWithPerformances } from "../../api/types";
+import Button from "../../components/ui/Button";
+import Icon from "../../components/ui/Icon";
+import { useAsync } from "../../hooks/useAsync";
+import { confirmAction, haptic } from "../../telegram/webapp";
+import { formatLongDateTime } from "../../utils/format";
+import { copyText } from "../../utils/links";
+import { resolvePosterUrl } from "../../utils/posters";
+import { upcoming } from "../../utils/shows";
+import styles from "./admin.module.css";
+
+const TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"];
+const isVideo = (u: string) => /\.(mp4|webm)$/i.test(u);
+const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+/** Публикация в канал для сотрудника без технических навыков: 6 шагов, без ссылок и токенов вручную. */
+export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWithPerformances[]; onMessage: (t: string, tone: "ok" | "error") => void }) {
+  const cfg = useAsync<PublicationConfig | null>(() => api.admin.publications.config().catch(() => null), []);
+  const [showId, setShowId] = useState<number | null>(shows[0]?.id ?? null);
+  const [perfId, setPerfId] = useState<number | null>(null);
+  const [draft, setDraft] = useState<PublicationDraft | null>(null);
+  const [text, setText] = useState("");
+  const [media, setMedia] = useState("");
+  const [busy, setBusy] = useState<"draft" | "publish" | "upload" | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState<string>("");
+  const key = useRef(newKey());
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const show = shows.find((s) => s.id === showId);
+  const sessions = useMemo(() => upcoming(show?.performances), [show]);
+
+  // Любое изменение выбора/текста/медиа — это уже другая публикация: новый ключ, прежний результат сбрасывается
+  useEffect(() => {
+    key.current = newKey();
+    setDone("");
+  }, [showId, perfId, text, media]);
+  useEffect(() => {
+    setPerfId(null);
+    setDraft(null);
+    setText("");
+    setMedia("");
+    setError("");
+  }, [showId]);
+
+  const makeDraft = async () => {
+    if (!showId) return;
+    setBusy("draft");
+    setError("");
+    try {
+      const d = await api.admin.publications.draft(showId, perfId);
+      setDraft(d);
+      setText(d.text);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const upload = async (f: File) => {
+    setError("");
+    if (!TYPES.includes(f.type)) return setError("Подойдут фото JPEG, PNG, WebP или видео MP4, WebM.");
+    if (f.size > (f.type.startsWith("video") ? 60 : 10) * 1024 * 1024) return setError(f.type.startsWith("video") ? "Видео больше 60 МБ." : "Фото больше 10 МБ.");
+    setBusy("upload");
+    setProgress(0);
+    try {
+      const r = await api.admin.uploadMedia(f, setProgress);
+      setMedia(r.url);
+    } catch (e) {
+      setError(e instanceof ApiError && (e.status === 404 || e.status === 405) ? "Загрузка файлов на сервере пока не подключена." : (e as Error).message);
+    } finally {
+      setBusy(null);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const publish = async () => {
+    if (!showId || !text.trim() || busy) return;
+    if (!(await confirmAction("Опубликовать пост в канале? Отменить отправку нельзя."))) return;
+    setBusy("publish");
+    setError("");
+    try {
+      const r = await api.admin.publications.publish({ show_id: showId, performance_id: perfId, text, media_url: media || null, idempotency_key: key.current });
+      haptic.notify("success");
+      setDone(r.status === "dry_run" ? "Тестовый режим: в канал ничего не отправлено." : r.already ? "Эта публикация уже была отправлена." : "Опубликовано в канале.");
+      onMessage(r.status === "dry_run" ? "Проверка прошла, в канал ничего не отправлено (тестовый режим)" : "Пост опубликован в канале", "ok");
+    } catch (e) {
+      haptic.notify("error");
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const copy = async () => {
+    const ok = await copyText(draft?.link ? `${text}\n\n${draft.link}` : text);
+    onMessage(ok ? "Текст со ссылкой скопирован" : "Не удалось скопировать — выделите текст вручную", ok ? "ok" : "error");
+  };
+
+  if (shows.length === 0) return <p className={styles.hint}>Сначала создайте спектакль.</p>;
+  const c = cfg.data;
+  const canPublish = !!c && (c.dry_run || (c.channel_configured && c.bot_configured && c.link_configured));
+
+  return (
+    <ol className={styles.steps} data-testid="publications-panel">
+      <li className={styles.step}>
+        <h2 className={styles.stepTitle}>Спектакль</h2>
+        <label className={styles.field}>
+          <select value={showId ?? ""} onChange={(e) => setShowId(Number(e.target.value))} aria-label="Спектакль" data-testid="pub-show">
+            {shows.map((s) => (
+              <option key={s.id} value={s.id}>{s.title}</option>
+            ))}
+          </select>
+        </label>
+      </li>
+
+      <li className={styles.step}>
+        <h2 className={styles.stepTitle}>Сеанс</h2>
+        <label className={styles.field}>
+          <select value={perfId ?? ""} onChange={(e) => setPerfId(e.target.value ? Number(e.target.value) : null)} aria-label="Сеанс" data-testid="pub-perf">
+            <option value="">Без конкретного сеанса</option>
+            {sessions.map((p) => (
+              <option key={p.id} value={p.id}>{formatLongDateTime(p.starts_at)}</option>
+            ))}
+          </select>
+        </label>
+        <p className={styles.hint}>Необязательно. Если выбрать сеанс, кнопка «Купить билет» откроет именно его.</p>
+      </li>
+
+      <li className={styles.step}>
+        <h2 className={styles.stepTitle}>Текст поста</h2>
+        <Button variant="secondary" onClick={makeDraft} loading={busy === "draft"} data-testid="pub-draft">
+          {draft ? "Составить заново" : "Составить текст"}
+        </Button>
+        {draft && (
+          <label className={styles.field}>
+            <span>Можно править</span>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} maxLength={4000} data-testid="pub-text" />
+            <small className={styles.hint}>{text.length} знаков{media ? " (при фото или видео — не больше 1024)" : ""}</small>
+          </label>
+        )}
+      </li>
+
+      <li className={styles.step}>
+        <h2 className={styles.stepTitle}>Фото или видео</h2>
+        <p className={styles.hint}>Необязательно. Фото до 10 МБ, видео MP4 или WebM до 60 МБ.</p>
+        <input ref={fileRef} type="file" hidden accept={TYPES.join(",")} data-testid="pub-file" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
+        {busy === "upload" ? (
+          <div className={styles.progressRow}>
+            <div className={styles.progress} role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${Math.round(progress * 100)}%` }} /></div>
+            <span className={styles.progressText}>{Math.round(progress * 100)}%</span>
+          </div>
+        ) : (
+          <div className={styles.mediaActions}>
+            <button type="button" className={styles.tool} onClick={() => fileRef.current?.click()} data-testid="pub-pick">
+              <Icon name="plus" size={16} /> {media ? "Заменить" : "Загрузить с устройства"}
+            </button>
+            {media && (
+              <button type="button" className={styles.tool} onClick={() => setMedia("")}>
+                <Icon name="trash" size={16} /> Убрать
+              </button>
+            )}
+          </div>
+        )}
+      </li>
+
+      <li className={styles.step}>
+        <h2 className={styles.stepTitle}>Предпросмотр</h2>
+        {draft ? (
+          <div className={styles.postPreview} data-testid="pub-preview">
+            {media && (isVideo(media) ? <video src={media} controls muted playsInline preload="metadata" /> : <img src={resolvePosterUrl(media)} alt="" />)}
+            <div className={styles.postText}>{text}</div>
+            <div className={styles.postBtn} data-testid="pub-button">{draft.button_text}</div>
+            <div className={styles.linkLine} data-testid="pub-link">{draft.link || "Ссылка появится, когда на сервере указано имя бота."}</div>
+          </div>
+        ) : (
+          <p className={styles.hint}>Сначала составьте текст.</p>
+        )}
+      </li>
+
+      <li className={styles.step}>
+        <h2 className={styles.stepTitle}>Отправка</h2>
+        {c && !canPublish && (
+          <p className={styles.notice} role="note" data-testid="pub-config-note">
+            Публикация в канал пока не настроена на сервере{!c.channel_configured ? " (не указан канал)" : !c.link_configured ? " (не указано имя бота)" : ""}. Текст со ссылкой можно скопировать и опубликовать вручную.
+          </p>
+        )}
+        {c?.dry_run && <p className={styles.notice} role="note">Тестовый режим: пост проверяется, но в канал не отправляется.</p>}
+        <div className={styles.formActions}>
+          <Button variant="secondary" onClick={copy} disabled={!draft || !text.trim()} data-testid="pub-copy">Скопировать текст</Button>
+          <Button onClick={publish} loading={busy === "publish"} disabled={!draft || !text.trim() || !canPublish || !!done || busy === "upload"} data-testid="pub-publish">
+            Опубликовать в канал
+          </Button>
+        </div>
+        {done && <p className={`${styles.banner} ${styles.ok}`} role="status" data-testid="pub-done">{done}</p>}
+        {error && <p className={styles.fieldError} role="alert" data-testid="pub-error">{error}</p>}
+      </li>
+    </ol>
+  );
+}

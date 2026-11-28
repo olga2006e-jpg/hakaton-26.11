@@ -12,6 +12,9 @@ export interface Performance {
   min_price: number | null;
   max_price: number | null;
   status: PerformanceStatus;
+  /** native — покупка в Telegram; external — у билетного оператора по ticket_url (по умолчанию native) */
+  sales_mode?: "native" | "external";
+  operator?: string;
 }
 
 export interface CastMember {
@@ -81,6 +84,8 @@ export type ShowInput = Omit<Show, "id" | "next_date" | "price_from" | "performa
 
 /** Тело запроса на создание сеанса (схема PerformanceIn) */
 export interface PerformanceInput {
+  sales_mode?: "native" | "external";
+  operator?: string;
   starts_at: string;
   ends_at?: string | null;
   scene: string;
@@ -166,6 +171,15 @@ export interface CheckoutOrder {
   test_mode?: boolean;
 }
 
+export interface SupportInfo {
+  phone?: string;
+  email?: string;
+  address?: string;
+}
+
+/** Статус доставки: sent — сервер подтвердил отправку; pending/failed — ещё не доставлено (повтор идёт); not_configured — отправка не настроена */
+export type DeliveryStatus = "pending" | "sent" | "failed" | "gave_up" | "not_configured" | "no_email" | "none";
+
 export interface OrderTicket {
   id: string;
   seat_id: string;
@@ -181,6 +195,56 @@ export interface OrderStatus {
   expires_at?: string | null;
   test_mode?: boolean;
   tickets?: OrderTicket[];
+  /** Человекочитаемый номер заказа, например PT-000123 */
+  number?: string;
+  title?: string;
+  starts_at?: string;
+  tickets_count?: number;
+  /** Почта, указанная при оплате (только владельцу заказа) */
+  customer_email?: string | null;
+  delivery?: { email: DeliveryStatus; telegram: DeliveryStatus };
+  support?: SupportInfo;
+}
+
+/** Публичные сведения для оформления: контакты кассы и ссылки на документы (из настроек сервера) */
+export interface PublicConfig {
+  support: SupportInfo;
+  privacy_url: string | null;
+  terms_url: string | null;
+}
+
+export interface PromoAdmin {
+  id: number;
+  code: string;
+  kind: "percent" | "fixed";
+  value: number; // проценты или копейки
+  starts_at: string | null;
+  expires_at: string | null;
+  max_uses: number | null;
+  max_uses_per_user: number | null;
+  min_order_minor: number;
+  show_ids: number[];
+  is_active: boolean;
+  used_count: number;
+}
+export type PromoInput = Omit<PromoAdmin, "id" | "used_count">;
+
+export interface PublicationDraft {
+  text: string;
+  link: string;
+  button_text: string;
+}
+export interface PublicationConfig {
+  channel_configured: boolean;
+  bot_configured: boolean;
+  link_configured: boolean;
+  dry_run: boolean;
+  button_text: string;
+}
+export interface PublicationResult {
+  status: "posted" | "dry_run";
+  already: boolean;
+  message_id: number | null;
 }
 
 /**

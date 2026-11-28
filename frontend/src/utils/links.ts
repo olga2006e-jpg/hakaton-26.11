@@ -2,10 +2,11 @@ import type { Show } from "../api/types";
 import { config } from "../config";
 import { openTelegramLink } from "../telegram/webapp";
 
-/** Deep link для поста в канале: https://t.me/BOT/app?startapp=show_42 */
-export function showDeepLink(showId: number): string | null {
+/** Deep link для поста в канале: https://t.me/BOT/app?startapp=show_42, а для конкретного сеанса — book_42_7 */
+export function showDeepLink(showId: number, performanceId?: number | null): string | null {
   if (!config.botUsername) return null;
-  return `https://t.me/${config.botUsername}/${config.appShortName}?startapp=show_${showId}`;
+  const param = performanceId ? `book_${showId}_${performanceId}` : `show_${showId}`;
+  return `https://t.me/${config.botUsername}/${config.appShortName}?startapp=${param}`;
 }
 
 /** Нативное окно «Поделиться» Telegram */

@@ -13,6 +13,8 @@ import { formatDateTime } from "../../utils/format";
 import { copyText, showDeepLink } from "../../utils/links";
 import { upcoming } from "../../utils/shows";
 import { EMPTY_SHOW, toInput } from "./adminUtils";
+import PromosPanel from "./PromosPanel";
+import PublicationsPanel from "./PublicationsPanel";
 import SessionsPanel from "./SessionsPanel";
 import PosterThumb from "./PosterThumb";
 import ShowForm from "./ShowForm";
@@ -20,12 +22,13 @@ import styles from "./admin.module.css";
 
 // Какой экран админки открыт: список, создание или редактирование
 type View = { mode: "list" } | { mode: "create" } | { mode: "edit"; id: number; group?: "media" };
-type Tab = "shows" | "sessions" | "media" | "promos";
+type Tab = "shows" | "sessions" | "media" | "promos" | "publications";
 const TABS: { id: Tab; label: string }[] = [
   { id: "shows", label: "Спектакли" },
   { id: "sessions", label: "Сеансы" },
   { id: "media", label: "Медиа" },
   { id: "promos", label: "Промокоды" },
+  { id: "publications", label: "Публикации" },
 ];
 
 /**
@@ -266,13 +269,9 @@ export default function AdminPage() {
         </ul>
       )}
 
-      {tab === "promos" && (
-        <EmptyState
-          icon="ticket"
-          title="Промокоды"
-          text="Раздел появится, когда сервер начнёт проверять промокоды и считать скидку. Сейчас такой возможности на сервере нет."
-        />
-      )}
+      {tab === "promos" && shows.data && <PromosPanel shows={list} onMessage={notify} />}
+
+      {tab === "publications" && shows.data && <PublicationsPanel shows={list} onMessage={notify} />}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { haptic } from "../telegram/webapp";
 import { bootDone, markBootDone } from "../utils/boot";
 import { formatDayMonth, formatPrice, formatTime, formatWeekday } from "../utils/format";
 import { isBuyable, showBadges, upcoming } from "../utils/shows";
+import { isExternalSale } from "../utils/sales";
 import styles from "./StoriesPage.module.css";
 
 const HOLD_MS = 220; // дольше — это удержание (пауза), а не касание
@@ -181,7 +182,8 @@ export default function StoriesPage() {
   // ---------- Покупка: тот же внутренний путь, что и на странице спектакля ----------
   const goSeats = (show: Show, perf: Performance) => {
     setSheet(null);
-    navigate(`/booking/${show.id}?perf=${perf.id}`);
+    // Пункт «у оператора» в листе — явный выбор сеанса оператора: ведём на страницу спектакля с кнопкой «Купить у оператора»
+    navigate(isExternalSale(perf) ? `/show/${show.id}` : `/booking/${show.id}?perf=${perf.id}`);
   };
   const onBuy = async () => {
     if (!current || buying) return;
@@ -193,10 +195,13 @@ export default function StoriesPage() {
     setBuying(true);
     try {
       const full = await api.getShow(current.id);
-      const sessions = upcoming(full.performances).filter(isBuyable);
+      const sessions = upcoming(full.performances).filter(isBuyable).filter((p) => isExternalSale(p) || config.purchasingEnabled);
       if (sessions.length === 0) setNotice("Билетов на ближайшие сеансы нет.");
-      else if (sessions.length === 1) goSeats(current, sessions[0]);
-      else setSheet({ show: current, sessions });
+      else if (sessions.length === 1) {
+        // Единственный сеанс у оператора: переход к нему только с явной кнопки «Купить у оператора» на странице спектакля
+        if (isExternalSale(sessions[0])) navigate(`/show/${current.id}`);
+        else goSeats(current, sessions[0]);
+      } else setSheet({ show: current, sessions });
     } catch {
       setNotice("Не удалось загрузить сеансы. Попробуйте ещё раз.");
     } finally {
