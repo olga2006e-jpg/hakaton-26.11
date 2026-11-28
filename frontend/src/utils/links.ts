@@ -19,9 +19,26 @@ export function withUtm(url: string, showId: number, perfId?: number): string {
   }
 }
 
-/** Куда ведёт кнопка «Оплатить»: ticket_url сеанса или общая страница театра */
-export function ticketUrl(perf: Performance): string {
-  return withUtm(perf.ticket_url || config.ticketsFallbackUrl, perf.show_id, perf.id);
+/**
+ * Безопасная ссылка на билетную систему: только http(s). Пустая → общая страница из настроек.
+ * Любая другая схема (javascript:, data:, tg:, file: …) и нераспознаваемый адрес → null:
+ * такой сеанс мы не показываем как доступный для покупки. Относительные адреса (/demo-checkout.html)
+ * разрешаем относительно текущего сайта.
+ */
+export function safeTicketLink(raw: string | null | undefined): string | null {
+  const value = (raw ?? "").trim() || config.ticketsFallbackUrl;
+  try {
+    const u = new URL(value, window.location.origin);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Куда ведёт кнопка перехода к билетам: ticket_url сеанса + UTM-метки, либо null, если ссылка небезопасна */
+export function ticketUrl(perf: Performance): string | null {
+  const safe = safeTicketLink(perf.ticket_url);
+  return safe ? withUtm(safe, perf.show_id, perf.id) : null;
 }
 
 /** Deep link для поста в канале: https://t.me/BOT/app?startapp=show_42 */

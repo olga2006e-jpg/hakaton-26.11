@@ -30,6 +30,7 @@
   font-weight: 400;
   letter-spacing: 0;
   text-transform: uppercase;
+  line-height: var(--lh-display);
 }
 
 .tab { position: relative; }

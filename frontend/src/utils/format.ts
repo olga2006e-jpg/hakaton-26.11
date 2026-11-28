@@ -24,22 +24,6 @@ export const formatDayLong = (iso: string) => fmt(iso, { day: "numeric", month: 
 export const formatDateTime = (iso: string) =>
   `${formatDayLong(iso)}, ${formatWeekday(iso)}, ${formatTime(iso)}`;
 
-/** Ключ месяца для фильтра: "2026-12" */
-export function monthKey(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit" })
-    .formatToParts(new Date(iso));
-  const year = parts.find((p) => p.type === "year")?.value;
-  const month = parts.find((p) => p.type === "month")?.value;
-  return `${year}-${month}`;
-}
-
-/** "2026-12" → "Декабрь" */
-export function monthLabel(key: string): string {
-  const [y, m] = key.split("-").map(Number);
-  const name = new Intl.DateTimeFormat("ru-RU", { month: "long" }).format(new Date(y, m - 1, 15));
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
 /** 3600 → "3 600 ₽" */
 export function formatPrice(value: number): string {
   return `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;

@@ -147,7 +147,7 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
           {submitLabel}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Назад к списку
+          Отмена
         </Button>
       </div>
     </form>

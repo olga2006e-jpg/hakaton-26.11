@@ -21,6 +21,14 @@ interface TgBackButton {
   offClick(cb: () => void): void;
 }
 
+interface TgMainButton {
+  setParams(params: { text?: string; is_visible?: boolean; is_active?: boolean }): void;
+  show(): void;
+  hide(): void;
+  onClick(cb: () => void): void;
+  offClick(cb: () => void): void;
+}
+
 export interface TgWebApp {
   initData: string;
   initDataUnsafe: { start_param?: string; user?: TgUser };
@@ -40,6 +48,7 @@ export interface TgWebApp {
   onEvent(event: string, cb: () => void): void;
   offEvent(event: string, cb: () => void): void;
   BackButton: TgBackButton;
+  MainButton?: TgMainButton;
   HapticFeedback?: {
     impactOccurred(style: HapticImpact): void;
     selectionChanged(): void;
@@ -173,5 +182,27 @@ export const backButton = {
     if (!tg || !supports("6.1")) return;
     if (onClick) tg.BackButton.offClick(onClick);
     tg.BackButton.hide();
+  },
+};
+
+/**
+ * Нативная главная кнопка Telegram (MainButton) — основное действие экрана.
+ * Возвращает false, если её нет (обычный браузер, старый клиент): тогда экран рисует свою кнопку.
+ * Это НЕ платёж: по нажатию мы только вызываем переданную функцию (у нас — openLink на внешний сайт).
+ */
+export const mainButton = {
+  available: () => supports("6.0") && !!getWebApp()?.MainButton,
+  show(text: string, onClick: () => void): boolean {
+    const mb = getWebApp()?.MainButton;
+    if (!mb || !supports("6.0")) return false;
+    mb.setParams({ text: text.toUpperCase(), is_visible: true, is_active: true });
+    mb.onClick(onClick);
+    return true;
+  },
+  hide(onClick?: () => void) {
+    const mb = getWebApp()?.MainButton;
+    if (!mb || !supports("6.0")) return;
+    if (onClick) mb.offClick(onClick);
+    mb.hide();
   },
 };

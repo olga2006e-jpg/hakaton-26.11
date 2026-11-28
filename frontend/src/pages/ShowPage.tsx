@@ -54,7 +54,7 @@ export default function ShowPage() {
     <div className="page">
       <ShowDetails show={show} selectedId={selectedId} onSelect={(p) => setSelectedId(p.id)} />
 
-      <div className="sticky-cta" style={{ marginTop: 28 }}>
+      <div className="sticky-cta" style={{ marginTop: 16 }}>
         {selected && (
           <div className={styles.selectedInfo}>
             <strong>{formatDateTime(selected.starts_at)}</strong>
@@ -62,7 +62,7 @@ export default function ShowPage() {
           </div>
         )}
         <Button block disabled={!selected} onClick={() => navigate(`/booking/${show.id}?perf=${selected!.id}`)}>
-          {selected ? "Купить билет" : "Нет билетов в продаже"}
+          {selected ? "Выбрать места" : "Нет билетов в продаже"}
         </Button>
       </div>
     </div>

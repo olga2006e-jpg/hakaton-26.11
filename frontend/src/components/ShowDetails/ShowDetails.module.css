@@ -1,18 +1,16 @@
-/* Постер на всю ширину экрана (выходим за поля страницы) */
-.hero {
-  margin: -16px calc(var(--page-x) * -1) 0;
-  border-bottom: 1px solid var(--line);
+/* Верх страницы: постер 3:4 слева, название и главные факты справа */
+.top {
+  display: grid;
+  grid-template-columns: minmax(104px, 36%) 1fr;
+  gap: 14px;
+  align-items: start;
 }
+.hero { border: 1px solid var(--line); }
 
-.head {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 18px;
-}
+.head { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 
-.titleRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.title { font-size: 15px; line-height: 1.25; }
+.titleRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.title { font-size: 13px; line-height: var(--lh-display); overflow-wrap: anywhere; }
 
 .share {
   flex: 0 0 auto;
@@ -25,8 +23,6 @@
   color: var(--text);
 }
 
-.lead { color: var(--muted); }
-
 .facts {
   list-style: none;
   display: flex;
@@ -37,7 +33,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   background: var(--surface-2);
   border-radius: var(--radius-pill);
   font-size: 13px;
@@ -53,8 +49,8 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 14px;
-  min-height: 64px;
-  padding: 10px 14px;
+  min-height: 56px;
+  padding: 8px 14px;
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--line-soft);
@@ -73,6 +69,7 @@
   font-weight: 400;
   padding-right: 14px;
   border-right: 1px solid var(--line-soft);
+  line-height: var(--lh-display);
 }
 .sessionActive .sessionDate { color: var(--accent-ink); }
 
@@ -81,20 +78,31 @@
 
 .sessionPrice { font-size: 13px; font-weight: 700; white-space: nowrap; }
 
-/* ---------- Описание ---------- */
+.sessionsBlock { margin-top: 18px; }
+.sessionsBlock :global(.section-title) { margin-bottom: 10px; }
+
+/* ---------- Сворачиваемые разделы ---------- */
+.folds { margin-top: 18px; border-top: 1px solid var(--line); }
+.fold { border-bottom: 1px solid var(--line); }
+.fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  line-height: var(--lh-display);
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary svg { flex: 0 0 auto; color: var(--muted); transition: transform 0.2s; }
+.fold[open] summary svg { transform: rotate(90deg); }
+.foldBody { padding: 2px 0 16px; }
+
 .text { display: flex; flex-direction: column; gap: 10px; }
-.clamped {
-  max-height: 9.5em;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(#000 60%, transparent);
-  mask-image: linear-gradient(#000 60%, transparent);
-}
-.more {
-  margin-top: 8px;
-  color: var(--accent-ink);
-  font-weight: 700;
-  font-size: 14px;
-}
 
 /* ---------- Люди ---------- */
 .people { display: flex; flex-direction: column; }
