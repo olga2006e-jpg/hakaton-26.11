@@ -5,3 +5,16 @@ __pycache__/
 venv/
 backend/data/*.db
 uploads/
+
+# Лицензионные шрифты не коммитим (Cygre EULA запрещает распространение; лицензия Onder не подтверждена)
+frontend/public/fonts/
+*.ttf
+*.otf
+*.woff
+*.woff2
+
+# Прочие локальные файлы
+*.db
+*.sqlite3
+.env.*
+!.env.example

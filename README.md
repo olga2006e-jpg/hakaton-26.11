@@ -50,3 +50,6 @@ npm run dev                                        # http://localhost:5173
 - В проде DEV_MODE=false: /api/orders и /api/performances/{id}/select-seats отвечают 404, схема зала в API не отдаётся.
 - ticket_url: только http(s):// с хостом. Пустая ссылка допустима, но такой сеанс не считается доступным к покупке (не влияет на next_date/price_from).
 - next_date и price_from в /api/shows считаются только по будущим сеансам on_sale с действительной ссылкой.
+
+## Интеграция frontend ↔ backend
+Состояние интеграции, переменные окружения и блокеры нативной оплаты: [docs/INTEGRATION_FRONTEND_BACKEND.md](docs/INTEGRATION_FRONTEND_BACKEND.md).
