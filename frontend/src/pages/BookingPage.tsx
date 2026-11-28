@@ -21,7 +21,11 @@ export default function BookingPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Билеты" subtitle={show ? `«${show.title}», ${show.age_rating}+` : " "} back={`/show/${showId}`} />
+      {/* Заголовок — название выбранного спектакля; пока грузим — нейтральная заглушка, при ошибке — «Билеты» */}
+      <PageHeader
+        title={show ? show.title : loading ? "Загрузка…" : "Билеты"}
+        subtitle={show ? `Выбор билетов · ${show.age_rating}+` : " "}
+      />
 
       {loading && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>

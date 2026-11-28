@@ -2,8 +2,7 @@
  * Дизайн-токены «Покровка.Театр».
  * Цвета сняты с pokrovka-teatr.ru (computed styles):
  *   фон #FBF6F0 · бордовый акцент #AD283C · текст #222222 · тонкие линии #222.
- * Шрифты сайта: Onder (широкий, заголовки) и Cygre (текст) — платные,
- * берём бесплатные аналоги с Google Fonts: Unbounded и Manrope (оба с кириллицей).
+ * Заголовки: Unbounded; основной текст: Cygre (локальные файлы, см. global.css).
  */
 
 :root {
@@ -12,8 +11,9 @@
   --brand-burgundy-dark: #8e1f31;
   --brand-ink: #222222;
 
-  --font-display: "Unbounded", "Arial Black", "Helvetica Neue", sans-serif;
-  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Onder: только начертание 400, нет ₽ · × – … — недостающие знаки берутся из Cygre (следующий в списке) */
+  --font-display: "Onder", "Cygre Display Fallback", "Cygre", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body: "Cygre", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* ---------- Светлая тема: фирменный кремовый фон поверх белого Telegram ---------- */
   --bg: #fbf6f0;

@@ -8,10 +8,10 @@
   gap: 10px;
   margin-bottom: 12px;
   font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 9px;
+  font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .num {
@@ -21,7 +21,8 @@
   height: 24px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 11px;
+  font-size: 9px;
+  line-height: 1;
   border-radius: 50%;
 }
 
@@ -69,7 +70,7 @@
   min-width: 36px;
   text-align: center;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 /* ---------- Итог ---------- */
@@ -81,4 +82,4 @@
   margin-bottom: 10px;
   font-size: 13px;
 }
-.total strong { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+.total strong { font-family: var(--font-display); font-size: 13px; font-weight: 400; }

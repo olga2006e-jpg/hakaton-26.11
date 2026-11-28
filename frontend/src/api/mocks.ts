@@ -24,7 +24,7 @@ let shows: Show[] = [
       "Первый в истории «Покровка.Театр» музыкальный спектакль по мотивам пьесы Евгения Шварца.\n\n" +
       "История любви, неподвластной даже волшебнику, с авторской музыкой, яркими вокальными и танцевальными номерами.\n\n" +
       "Зрители сидят за столиками в атмосфере театра-кабаре.",
-    poster_url: "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&h=600&fit=crop",
+    poster_url: "/posters/obyknovennoe-chudo.jpg",
     duration_minutes: 120,
     genre: "Музыкальный спектакль",
     age_rating: 16,
@@ -49,7 +49,7 @@ let shows: Show[] = [
     description:
       "Первый в России драматический мультимедиа спектакль.\n\n" +
       "История любви и страсти в двух действиях. Авторы смещают акцент с темы измены на принятие человека таким, какой он есть.",
-    poster_url: "https://images.unsplash.com/photo-1514306191717-452ec28c7814?w=800&h=600&fit=crop",
+    poster_url: "/posters/anna-karenina.jpg",
     duration_minutes: 165,
     genre: "Драма",
     age_rating: 16,
@@ -70,7 +70,7 @@ let shows: Show[] = [
     title: "Москва. Сумерки",
     short_description: "Готический водевиль",
     description: "Готический водевиль по мотивам произведений Алексея Толстого. Мистическая Москва на стыке эпох.",
-    poster_url: "https://images.unsplash.com/photo-1518998053901-5348d3969105?w=800&h=600&fit=crop",
+    poster_url: "/posters/moskva-summerki.jpg",
     duration_minutes: 140,
     genre: "Водевиль",
     age_rating: 12,
@@ -87,7 +87,7 @@ let shows: Show[] = [
     title: "Конёк-горбунок",
     short_description: "Сказка для всей семьи",
     description: "Музыкально-драматическая феерия по мотивам сказки П. Ершова. Для всей семьи.",
-    poster_url: "https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=800&h=600&fit=crop",
+    poster_url: "/posters/konyok-gorbunok.jpg",
     duration_minutes: 90,
     genre: "Сказка",
     age_rating: 5,

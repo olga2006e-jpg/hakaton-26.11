@@ -13,7 +13,6 @@ import styles from "./BottomNav.module.css";
 const tabs: { to: string; label: string; icon: IconName }[] = [
   { to: "/", label: "Афиша", icon: "afisha" },
   { to: "/about", label: "О театре", icon: "info" },
-  { to: "/news", label: "Новости", icon: "news" },
   { to: "/tickets", label: "Билеты", icon: "ticket" },
 ];
 

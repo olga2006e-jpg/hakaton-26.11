@@ -14,7 +14,7 @@ import { isBuyable, showBadges, upcoming } from "../../utils/shows";
 import Badges from "../ui/Badges";
 import Icon from "../ui/Icon";
 import { Skeleton } from "../ui/States";
-import { Poster } from "../ShowCard/ShowCard";
+import Poster from "../Poster/Poster";
 import styles from "./ShowDetails.module.css";
 
 interface Props {
@@ -35,7 +35,7 @@ export default function ShowDetails({ show, selectedId, onSelect }: Props) {
     <div>
       {/* ---------- Постер и заголовок ---------- */}
       <div className={styles.hero}>
-        <Poster src={show.poster_url} title={show.title} className={styles.heroImage} />
+        <Poster src={show.poster_url} title={show.title} priority />
       </div>
 
       <div className={styles.head}>

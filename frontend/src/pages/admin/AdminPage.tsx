@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { ShowInput, ShowWithPerformances } from "../../api/types";
+import { useBackOverride } from "../../components/Layout/BackContext";
 import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import PageHeader from "../../components/ui/PageHeader";
@@ -12,6 +13,7 @@ import { copyText, showDeepLink } from "../../utils/links";
 import { upcoming } from "../../utils/shows";
 import { EMPTY_SHOW, toInput } from "./adminUtils";
 import PerformanceManager from "./PerformanceManager";
+import PosterThumb from "./PosterThumb";
 import ShowForm from "./ShowForm";
 import styles from "./admin.module.css";
 
@@ -30,6 +32,16 @@ export default function AdminPage() {
   const [view, setView] = useState<View>({ mode: "list" });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+
+  // Форма создания/редактирования — это не отдельный адрес: «Назад» возвращает к списку, а не уводит из кабинета
+  useBackOverride(
+    view.mode !== "list"
+      ? () => {
+          setView({ mode: "list" });
+          setMessage(null);
+        }
+      : null,
+  );
 
   const notify = (text: string, tone: "ok" | "error") => {
     setMessage({ text, tone });
@@ -179,6 +191,7 @@ export default function AdminPage() {
           const next = upcoming(s.performances)[0];
           return (
             <li key={s.id} className={`${styles.showItem} ${s.is_active ? "" : styles.hidden}`}>
+              <PosterThumb src={s.poster_url} title={s.title} />
               <div className={styles.showInfo}>
                 <strong>{s.title}</strong>
                 <span className="muted small">

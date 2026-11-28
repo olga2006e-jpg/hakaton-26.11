@@ -7,17 +7,13 @@
     <meta name="format-detection" content="telephone=no" />
     <title>Покровка.Театр — афиша и билеты</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/ONDER-REGULAR.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/Cygre-Regular.ttf" as="font" type="font/ttf" crossorigin />
 
     <!-- Telegram Web App SDK: должен грузиться ДО нашего кода (синхронно) -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-    <!-- Шрифты: Unbounded ≈ Onder (широкий акцидентный), Manrope ≈ Cygre (геометрический гротеск) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Шрифты: Onder (заголовки) и Cygre (текст) — локально из /fonts, см. global.css -->
   </head>
   <body>
     <div id="root"></div>

@@ -1,34 +1,12 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Show } from "../../api/types";
 import { formatDayMonth, formatDuration, formatPrice, formatTime, formatWeekday } from "../../utils/format";
 import { showBadges } from "../../utils/shows";
+import Poster from "../Poster/Poster";
 import Badges from "../ui/Badges";
 import Button from "../ui/Button";
 import { Skeleton } from "../ui/States";
 import styles from "./ShowCard.module.css";
-
-/** Постер с запасным вариантом, если картинка не загрузилась */
-export function Poster({ src, title, className }: { src: string; title: string; className?: string }) {
-  const [broken, setBroken] = useState(false);
-  if (!src || broken) {
-    return (
-      <div className={`${styles.posterFallback} ${className ?? ""}`} aria-hidden="true">
-        <span>{title.charAt(0)}</span>
-      </div>
-    );
-  }
-  return (
-    <img
-      className={`${styles.poster} ${className ?? ""}`}
-      src={src}
-      alt={`Афиша спектакля «${title}»`}
-      loading="lazy"
-      decoding="async"
-      onError={() => setBroken(true)}
-    />
-  );
-}
 
 /**
  * Карточка спектакля в афише. Повторяет карточку с сайта:

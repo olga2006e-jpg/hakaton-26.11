@@ -4,16 +4,20 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-width: 0;
   min-height: var(--tap);
-  padding: 0 20px;
+  padding: 0 16px;
   border-radius: var(--radius);
   font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
   user-select: none;
+  line-height: 1.55; /* у Onder очень высокие заглавные: в две строки они иначе касаются */
+  padding-block: 6px;
+  text-align: center;
 }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -55,24 +59,15 @@
   padding: 48px 16px;
 }
 .messageIcon { color: var(--accent-ink); margin-bottom: 14px; }
-.messageTitle { font-family: var(--font-display); font-size: 14px; font-weight: 600; text-transform: uppercase; }
+.messageTitle { font-family: var(--font-display); font-size: 10px; font-weight: 400; text-transform: uppercase; line-height: 1.3; }
 .messageText { color: var(--muted); margin-top: 6px; max-width: 320px; }
 .messageAction { margin-top: 18px; }
 
 /* ---------- Заголовок страницы ---------- */
 .pageHeader { padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
-.pageHeaderRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.pageTitle { font-size: 22px; }
+.pageHeaderRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pageTitle { font-size: 14px; min-width: 0; overflow-wrap: break-word; line-height: 1.3; }
 .pageSubtitle { color: var(--muted); margin-top: 4px; }
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: -4px 0 10px -4px;
-  padding: 4px;
-  color: var(--muted);
-  font-size: 13px;
-}
 
 /* ---------- Чипсы (фильтры, даты) ---------- */
 .chips {
@@ -106,9 +101,9 @@
   display: inline-block;
   padding: 4px 8px;
   font-family: var(--font-display);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   border-radius: var(--radius);
   line-height: 1.2;

@@ -22,7 +22,9 @@
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .grid3 { display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr; gap: 10px; }
 
-.preview { width: 100%; max-height: 180px; object-fit: cover; border: 1px solid var(--line-soft); }
+.preview { width: 100%; max-width: 360px; border: 1px solid var(--line-soft); }
+.hint { font-size: 12px; color: var(--muted); }
+.fieldError { font-size: 13px; font-weight: 600; color: var(--accent-ink); }
 
 .checks { border: none; display: flex; flex-direction: column; gap: 10px; }
 .checks legend { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
@@ -57,10 +59,22 @@
   border-bottom: 1px solid var(--line-soft);
 }
 .showInfo, .perfList li > div { display: flex; flex-direction: column; min-width: 0; }
+.showInfo { flex: 1 1 120px; overflow-wrap: anywhere; }
+
+/* Миниатюра афиши: вертикальная 3:4, обрезка по центру (пропорции задаёт <Poster ratio>) */
+.thumb {
+  flex: 0 0 auto;
+  width: 56px;
+  border: 1px solid var(--line-soft);
+}
 .hidden { opacity: 0.55; }
 .past { opacity: 0.5; }
 
 .showActions { display: flex; gap: 4px; flex: 0 0 auto; }
+@media (max-width: 400px) {
+  .showItem { flex-wrap: wrap; }
+  .showActions { flex: 1 0 100%; justify-content: flex-end; }
+}
 
 .iconBtn {
   display: grid;

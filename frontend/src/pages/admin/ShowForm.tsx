@@ -1,7 +1,9 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ShowInput } from "../../api/types";
 import Button from "../../components/ui/Button";
+import { isValidPosterUrl } from "../../utils/posters";
 import { castToText, textToCast } from "./adminUtils";
+import PosterPreview from "./PosterPreview";
 import styles from "./admin.module.css";
 
 interface Props {
@@ -27,8 +29,16 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
     setForm((f) => ({ ...f, [name]: name === "age_rating" ? Number(value) : parsed }));
   };
 
+  const posterRef = useRef<HTMLInputElement>(null);
+  const [posterError, setPosterError] = useState("");
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (!isValidPosterUrl(form.poster_url)) {
+      setPosterError("Укажите адрес https://… или путь к файлу, например /posters/photo.jpg");
+      posterRef.current?.focus();
+      return;
+    }
     onSubmit({ ...form, title: form.title.trim(), cast: textToCast(castText) });
   };
 
@@ -51,9 +61,35 @@ export default function ShowForm({ initial, submitLabel, saving, onSubmit, onCan
 
       <label className={styles.field}>
         <span>Ссылка на афишу (картинка)</span>
-        <input name="poster_url" type="url" value={form.poster_url} onChange={onField} placeholder="https://…" />
+        <input
+          ref={posterRef}
+          name="poster_url"
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={form.poster_url}
+          onChange={(e) => {
+            setPosterError("");
+            onField(e);
+          }}
+          placeholder="https://… или /posters/photo.jpg"
+          aria-invalid={!!posterError}
+          aria-describedby="poster-hint"
+        />
       </label>
-      {form.poster_url && <img className={styles.preview} src={form.poster_url} alt="Предпросмотр афиши" />}
+      {posterError && (
+        <p className={styles.fieldError} role="alert">
+          {posterError}
+        </p>
+      )}
+      <p id="poster-hint" className={styles.hint}>
+        Полный адрес или путь к файлу в папке public (например, /posters/photo.jpg). Лучше всего подходят горизонтальные
+        фото 4:3 — лишнее обрезается по центру.
+      </p>
+      {form.poster_url.trim() && isValidPosterUrl(form.poster_url) && (
+        <PosterPreview src={form.poster_url} title={form.title} />
+      )}
 
       <div className={styles.grid3}>
         <label className={styles.field}>

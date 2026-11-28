@@ -4,7 +4,6 @@
 const paths = {
   afisha: "M4 4h16v16H4zM4 9h16M9 4v5M15 4v5M8 13h3M8 16h6",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
-  news: "M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2h-2M8 8h4M8 12h4M8 16h3",
   ticket: "M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6H3zM14 6v12",
   back: "M15 5l-7 7 7 7",
   chevron: "M9 6l6 6-6 6",

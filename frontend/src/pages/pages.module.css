@@ -10,11 +10,11 @@
 }
 .logo {
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 0.95;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.1;
   text-transform: uppercase;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 .logo span { color: var(--accent-ink); }
 .tagline { max-width: 150px; font-size: 12px; line-height: 1.35; color: var(--muted); text-align: right; }
@@ -30,7 +30,7 @@
   flex-direction: column;
   gap: 10px;
 }
-.summaryTitle { font-size: 16px; }
+.summaryTitle { font-size: 10px; line-height: 1.3; }
 .row { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
 .row span:first-child { color: var(--muted); }
 .row span:last-child { text-align: right; font-weight: 600; }
@@ -41,7 +41,7 @@
   padding-top: 10px;
   border-top: 1px solid var(--line-soft);
 }
-.totalRow strong { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.totalRow strong { font-family: var(--font-display); font-size: 14px; font-weight: 400; }
 
 .notice {
   display: flex;
@@ -114,26 +114,8 @@
 .details[open] summary svg { transform: rotate(90deg); }
 .details p { padding-bottom: 14px; color: var(--muted); }
 
-.socials { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-/* ---------- Новости ---------- */
-.news { list-style: none; display: flex; flex-direction: column; }
-.newsItem { padding: 16px 0; border-bottom: 1px solid var(--line-soft); }
-.newsMeta { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-.newsTag { color: var(--accent-ink); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-.newsItem h2 { font-family: var(--font-body); font-size: 17px; font-weight: 700; text-transform: none; margin-bottom: 4px; }
-.newsItem p { color: var(--muted); }
-
-.channelCard {
-  margin-top: 24px;
-  padding: 18px;
-  background: var(--text);
-  color: var(--bg);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.channelCard p { opacity: 0.8; font-size: 14px; }
+/* Широкий Onder: две колонки помещаются только на широких экранах, иначе кнопки — в одну */
+.socials { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
 
 /* ---------- Мои билеты ---------- */
 .ticketStub {
@@ -146,3 +128,20 @@
 .ticketStub svg { color: var(--accent-ink); margin-bottom: 10px; }
 .ticketStub h2 { margin-bottom: 8px; }
 .ticketStub p { color: var(--muted); }
+
+/* ---------- Поле почты на оформлении ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > label { font-size: 13px; font-weight: 600; }
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 16px; /* ≥16px — iOS не приближает страницу при фокусе */
+}
+.input:focus { outline: none; border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); }
+.input[aria-invalid="true"] { border-color: var(--accent-ink); }
+.fieldError { color: var(--accent-ink); font-size: 13px; font-weight: 600; }
+.fieldHint { color: var(--muted); font-size: 12px; line-height: 1.4; }
