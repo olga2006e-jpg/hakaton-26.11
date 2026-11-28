@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { config } from "../../config";
 import { resolvePosterUrl } from "../../utils/posters";
 import styles from "./StoryMedia.module.css";
 
@@ -38,6 +39,7 @@ export default function StoryMedia({ media, title, active, paused, durationMs, o
   const isVideo = media?.kind === "video" && !!safeVideoUrl(media.src);
   const imageSrc = !isVideo && media?.kind === "image" ? resolvePosterUrl(media.src) : "";
   const [state, setState] = useState<"loading" | "ready" | "failed">(imageSrc || isVideo ? "loading" : "failed");
+  const [shown, setShown] = useState(false); // у ролика — пошёл первый кадр; пока нет, закрываем пустой фон фирменной заставкой
   const [blocked, setBlocked] = useState(false); // iOS не дал автозапуск: показываем первый кадр и ведём время таймером
   const cbs = useRef({ onProgress, onEnded, onReady, onBuffering });
   cbs.current = { onProgress, onEnded, onReady, onBuffering };
@@ -165,7 +167,10 @@ export default function StoryMedia({ media, title, active, paused, durationMs, o
           decoding="async"
           // Подгрузка следующей картинки идёт в фоне; активная — приоритетная
           fetchPriority={active ? "high" : "low"}
-          onLoad={() => setState("ready")}
+          onLoad={() => {
+            setState("ready");
+            setShown(true);
+          }}
           onError={() => setState("failed")}
         />
       )}
@@ -180,7 +185,10 @@ export default function StoryMedia({ media, title, active, paused, durationMs, o
           preload="auto"
           onLoadedData={() => setState((s) => (s === "loading" ? "ready" : s))}
           onCanPlay={() => setBuffering(false)}
-          onPlaying={() => setBuffering(false)}
+          onPlaying={() => {
+            setBuffering(false);
+            setShown(true);
+          }}
           onWaiting={() => setBuffering(true)}
           onStalled={() => setBuffering(true)}
           onEnded={() => {
@@ -192,9 +200,10 @@ export default function StoryMedia({ media, title, active, paused, durationMs, o
           onError={() => setState("failed")}
         />
       )}
-      {state === "failed" && (
-        <div className={styles.fallback} role="img" aria-label="Медиа недоступно">
-          <span aria-hidden="true">{title.trim().charAt(0).toUpperCase() || "·"}</span>
+      {/* Пока медиа не готово (или не загрузилось) — не пустой чёрный кадр, а фирменный фон со знаком театра */}
+      {(state === "failed" || (!shown && !blocked)) && (
+        <div className={`${styles.placeholder} ${state === "failed" ? "" : styles.loadingPulse}`} data-testid="story-placeholder" role={state === "failed" ? "img" : undefined} aria-label={state === "failed" ? "Медиа недоступно" : undefined} aria-hidden={state === "failed" ? undefined : true}>
+          <img src={config.brandLogoDark} width={2048} height={416} alt="" draggable={false} />
         </div>
       )}
     </div>

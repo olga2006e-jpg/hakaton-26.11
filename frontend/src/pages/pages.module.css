@@ -22,7 +22,7 @@
   padding-top: 10px;
   border-top: 1px solid var(--line-soft);
 }
-.totalRow strong { font-family: var(--font-display); font-size: 14px; font-weight: 400; line-height: var(--lh-display); word-spacing: var(--ws-display); }
+.totalRow strong { font-family: var(--font-body); font-size: 17px; font-weight: 700; line-height: 1.3; }
 
 .notice {
   display: flex;
@@ -188,7 +188,7 @@
 .selEmpty { cursor: default; color: var(--muted); font-weight: 600; }
 .sel summary::-webkit-details-marker { display: none; }
 .sel summary > span, .selEmpty > span { flex: 1 1 auto; }
-.sel summary strong, .selEmpty strong { font-family: var(--font-display); font-size: 13px; font-weight: 400; line-height: var(--lh-display); word-spacing: var(--ws-display); white-space: nowrap; }
+.sel summary strong, .selEmpty strong { font-family: var(--font-body); font-size: 16px; font-weight: 700; line-height: 1.3; }
 .sel summary svg { color: var(--muted); transition: transform 0.2s; transform: rotate(-90deg); }
 .sel[open] summary svg { transform: rotate(90deg); }
 .pickedList { list-style: none; max-height: 26vh; overflow-y: auto; margin-bottom: 4px; }
@@ -232,3 +232,9 @@
 .checkout { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 .checkoutTitle { font-size: 11px; }
 .promoApplied { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }
+
+/* Счётчик «Лучших мест»: − N + (минус скрыт при одном месте, но не сдвигает остальное) */
+.stepper { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.stepBtn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: transparent; color: var(--text); font-family: var(--font-body); font-size: 22px; font-weight: 600; line-height: 1; }
+.stepBtn:disabled:not([aria-hidden="true"]) { opacity: 0.35; }
+.stepValue { min-width: 28px; text-align: center; font-family: var(--font-body); font-weight: 700; font-size: 17px; }

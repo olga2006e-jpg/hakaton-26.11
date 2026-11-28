@@ -63,7 +63,7 @@ def test_draft_and_links(client, admin_headers, tg, data):
     show, perf = data
     d = client.post("/api/admin/publications/draft", json={"show_id": show["id"], "performance_id": perf["id"]}, headers=admin_headers).json()
     assert "ОБЫКНОВЕННОЕ ЧУДО" in d["text"] and "4 декабря, 19:30" in d["text"] and "от 6000 ₽" in d["text"] and "Добрая сказка" in d["text"]
-    assert d["link"] == f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}" and d["button_text"] == "Купить билет"
+    assert d["link"] == f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}&mode=compact" and d["button_text"] == "Купить билет"
     d2 = client.post("/api/admin/publications/draft", json={"show_id": show["id"]}, headers=admin_headers).json()
     assert d2["link"] == f"https://t.me/test_bot/app?startapp=show_{show['id']}" and "📅" not in d2["text"]
     assert client.post("/api/admin/publications/draft", json={"show_id": show["id"], "performance_id": 9999}, headers=admin_headers).status_code == 404
@@ -87,7 +87,7 @@ def test_publish_text_with_inline_url_button(client, admin_headers, tg, data):
     method, ctype, body = tg.requests[0]
     p = json.loads(body)
     assert method == "sendMessage" and p["chat_id"] == "@test_channel" and p["text"] == "Текст поста"
-    assert p["reply_markup"] == {"inline_keyboard": [[{"text": "Купить билет", "url": f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}"}]]}
+    assert p["reply_markup"] == {"inline_keyboard": [[{"text": "Купить билет", "url": f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}&mode=compact"}]]}
 
 
 def test_confirmation_and_validation(client, admin_headers, tg, data):
@@ -190,7 +190,7 @@ def test_native_without_url_bookable_only_with_native_purchasing(client, admin_h
 def test_link_is_only_in_button_never_in_text_or_caption(client, admin_headers, tg, data, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MEDIA_DIR", str(tmp_path / "m"))
     show, perf = data
-    link = f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}"
+    link = f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}&mode=compact"
     assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text=f"Премьера!\n{link}").status_code == 200
     p = json.loads(tg.requests[0][2])
     assert p["text"] == "Премьера!" and link not in p["text"]
@@ -226,3 +226,79 @@ def test_test_message_goes_to_admin_chat_only(client, admin_headers, tg, data):
     assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], target="me").status_code == 200  # пробных можно сколько угодно
     assert client.get("/api/admin/publications", headers=admin_headers).json() == []  # в журнал публикаций пробные не попадают
     assert post(client, admin_headers, show_id=show["id"], target="nobody").status_code == 422
+
+
+def test_purchase_links_request_compact_mode_only_for_sessions(client, admin_headers, tg, data):
+    show, perf = data
+    d = client.post("/api/admin/publications/draft", json={"show_id": show["id"], "performance_id": perf["id"]}, headers=admin_headers).json()
+    assert d["link"].endswith(f"startapp=book_{show['id']}_{perf['id']}&mode=compact")
+    d2 = client.post("/api/admin/publications/draft", json={"show_id": show["id"]}, headers=admin_headers).json()
+    assert "mode=" not in d2["link"]  # ссылка на спектакль — обычный запуск
+    old = f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}"  # ссылка прежнего образца, вставленная вручную
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text=f"Текст {old}", idempotency_key="idem-0077").status_code == 200
+    assert old not in json.loads(tg.requests[-1][2])["text"]
+
+
+# ---------- Round 9.3: защита от дублей, несколько администраторов ----------
+def test_identical_session_rejected_but_other_scene_or_time_allowed(client, admin_headers, data):
+    show, perf = data
+    body = {"starts_at": perf["starts_at"], "scene": perf["scene"], "min_price": 6000, "max_price": 12000, "ticket_url": "https://example.org/e/1"}
+    assert client.post(f"/api/admin/shows/{show['id']}/performances", json=body, headers=admin_headers).status_code == 409
+    same_instant_other_tz = {**body, "starts_at": "2030-12-04T16:30:00+00:00"}  # то же мгновение, другая запись времени
+    assert client.post(f"/api/admin/shows/{show['id']}/performances", json=same_instant_other_tz, headers=admin_headers).status_code == 409
+    assert client.post(f"/api/admin/shows/{show['id']}/performances", json={**body, "scene": "small"}, headers=admin_headers).status_code == 200
+    assert client.post(f"/api/admin/shows/{show['id']}/performances", json={**body, "starts_at": "2030-12-05T19:30:00+03:00"}, headers=admin_headers).status_code == 200
+    other = client.post("/api/admin/shows", json={"title": "Другой"}, headers=admin_headers).json()
+    assert client.post(f"/api/admin/shows/{other['id']}/performances", json=body, headers=admin_headers).status_code == 200  # другой спектакль — можно
+    # правка сеанса в уже занятое время тоже запрещена, а сохранение без изменений — нет
+    p2 = client.post(f"/api/admin/shows/{show['id']}/performances", json={**body, "starts_at": "2030-12-09T19:30:00+03:00"}, headers=admin_headers).json()
+    assert client.patch(f"/api/admin/performances/{p2['id']}", json={**body, "starts_at": perf["starts_at"]}, headers=admin_headers).status_code == 409
+    assert client.patch(f"/api/admin/performances/{p2['id']}", json={**body, "starts_at": p2["starts_at"], "status": "sold_out"}, headers=admin_headers).status_code == 200
+
+
+def test_show_duplicate_is_hidden_draft_needs_confirm_and_blocks_double_tap(client, admin_headers, data):
+    show, perf = data
+    url = f"/api/admin/shows/{show['id']}/duplicate"
+    assert client.post(url, json={}, headers=admin_headers).status_code == 422  # без подтверждения копии нет
+    r = client.post(url, json={"confirm": True}, headers=admin_headers)
+    assert r.status_code == 201
+    copy = r.json()
+    assert copy["title"] == "Обыкновенное чудо (копия)" and copy["is_active"] is False and copy["id"] != show["id"]
+    assert client.post(url, json={"confirm": True}, headers=admin_headers).status_code == 409  # двойной тап
+    assert [s["title"] for s in client.get("/api/shows").json()] == ["Обыкновенное чудо"]  # на витрине копии нет
+    admin_list = client.get("/api/admin/shows", headers=admin_headers).json()
+    assert len(admin_list) == 2 and [p for s in admin_list if s["id"] == copy["id"] for p in s["performances"]] == []  # сеансы не копируются
+    assert [s for s in admin_list if s["id"] == show["id"]][0]["performances"][0]["id"] == perf["id"]  # оригинал цел
+    assert client.post("/api/admin/shows/9999/duplicate", json={"confirm": True}, headers=admin_headers).status_code == 404
+    assert client.post(url, json={"confirm": True}).status_code == 401
+
+
+def test_multiple_admins_from_comma_separated_env(client, monkeypatch):
+    import subprocess
+    import sys
+    # Разбор переменной окружения настоящим кодом конфигурации (в отдельном процессе, чтобы не трогать загруженный config)
+    out = subprocess.run([sys.executable, "-c", "from app import config; print(sorted(config.ADMIN_IDS))"], capture_output=True, text=True,
+                         env={**__import__("os").environ, "ADMIN_IDS": "1001, 3003,4004", "DOTENV_PATH": "/nonexistent"}, cwd=str(__import__("pathlib").Path(config.__file__).parents[1])).stdout.strip()
+    assert out == "[1001, 3003, 4004]", out
+    monkeypatch.setattr(config, "ADMIN_IDS", {1001, 3003, 4004})
+    for uid, want in ((1001, True), (3003, True), (4004, True), (2002, False)):
+        h = {"X-Telegram-Init-Data": make_init_data(uid)}
+        assert client.get("/api/admin/shows", headers=h).status_code == (200 if want else 403)
+        me = client.post("/api/auth/telegram", json={"init_data": make_init_data(uid)})
+        assert me.status_code == 200 and me.json()["is_admin"] is want
+    monkeypatch.setattr(config, "ADMIN_IDS", {1001, 3003, 4004, 5005})  # «новый» администратор получает права без правок кода
+    assert client.get("/api/admin/shows", headers={"X-Telegram-Init-Data": make_init_data(5005)}).status_code == 200
+
+
+def test_catalogue_nearest_date_ignores_past_and_cancelled(client, admin_headers):
+    s = client.post("/api/admin/shows", json={"title": "Только прошлое"}, headers=admin_headers).json()
+    base = {"min_price": 100, "max_price": 200, "ticket_url": "https://example.org/e/1"}
+    client.post(f"/api/admin/shows/{s['id']}/performances", json={**base, "starts_at": "2020-01-01T19:00:00+03:00"}, headers=admin_headers)
+    assert [x for x in client.get("/api/shows").json() if x["id"] == s["id"]][0]["nearest_date"] is None  # прошедшее «ближайшим» не бывает
+    client.post(f"/api/admin/shows/{s['id']}/performances", json={**base, "starts_at": "2031-05-01T19:00:00+03:00", "status": "cancelled"}, headers=admin_headers)
+    assert [x for x in client.get("/api/shows").json() if x["id"] == s["id"]][0]["nearest_date"] is None  # отменённый — тоже
+    client.post(f"/api/admin/shows/{s['id']}/performances", json={**base, "starts_at": "2031-06-01T19:00:00+03:00", "status": "sold_out"}, headers=admin_headers)
+    client.post(f"/api/admin/shows/{s['id']}/performances", json={**base, "starts_at": "2031-07-01T19:00:00+03:00"}, headers=admin_headers)
+    row = [x for x in client.get("/api/shows").json() if x["id"] == s["id"]][0]
+    assert row["nearest_date"].startswith("2031-06-01")  # ближайший будущий, даже если билеты раскуплены
+    assert row["next_date"] is None or row["next_date"].startswith("2031-07-01")  # дата «в продаже» считается по-прежнему отдельно

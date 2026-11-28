@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import { currentIndex, parentOf, previousLocation, rememberLocation } from "../../utils/navigation";
+import { currentIndex, parentOf, previousLocation, rememberLocation, saveScrollNow } from "../../utils/navigation";
 
 /*
  * Единая логика «Назад» для всего приложения. Ею пользуются и видимая кнопка
@@ -8,8 +8,8 @@ import { currentIndex, parentOf, previousLocation, rememberLocation } from "../.
  *
  * 1) Если экран зарегистрировал свой обработчик (useBackOverride) — вызываем его.
  *    Так «Назад» работает внутри экранов без собственного адреса: форма в кабинете, подтверждение оплаты.
- * 2) Иначе возвращаемся к родителю экрана: по истории, если там действительно родитель
- *    (скролл и состояние сохраняются), либо прямым переходом на родителя (deep link, перезагрузка).
+ * 2) Иначе возвращаемся туда, откуда пользователь РЕАЛЬНО пришёл (история внутри приложения: сохраняются параметры,
+ *    выбранный сеанс и прокрутка). Только если такой истории нет (deep link, перезагрузка) — идём к логическому родителю.
  * 3) На афише идти некуда — canGoBack = false.
  */
 
@@ -23,6 +23,7 @@ interface BackApi {
 const BackContext = createContext<BackApi | null>(null);
 
 const DEBOUNCE_MS = 350; // защита от двойного срабатывания (клик + событие Telegram)
+const BURST_MS = 150; // два «Назад» подряд быстрее этого — одно и то же событие, а не два шага (даже если адрес уже сменился)
 
 export function BackProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -38,6 +39,8 @@ export function BackProvider({ children }: { children: ReactNode }) {
   }, [pathname, navType]);
 
   const parent = parentOf(pathname);
+  // Есть реальная история внутри приложения (пришли с другого нашего экрана) — «Назад» доступна и на корневом экране
+  const hasHistory = currentIndex() > 0 && previousLocation() !== undefined;
 
   const goBack = useCallback(() => {
     // Берём адрес прямо из браузера, а не из замыкания: сразу после перехода React мог ещё не обновить обработчик
@@ -48,6 +51,7 @@ export function BackProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     const hasOverride = overrideRef.current !== null;
     const last = lastFire.current;
+    if (now - last.at < BURST_MS) return;
     if (now - last.at < DEBOUNCE_MS && last.path === here && last.override === hasOverride) return;
     lastFire.current = { at: now, path: here, override: hasOverride };
 
@@ -55,9 +59,11 @@ export function BackProvider({ children }: { children: ReactNode }) {
       overrideRef.current();
       return;
     }
-    if (target === null) return; // афиша: некуда возвращаться
-    if (currentIndex() > 0 && previousLocation() === target) navigate(-1);
-    else navigate(target, { replace: true });
+    saveScrollNow(); // запоминаем прокрутку экрана, который покидаем
+    const hist = currentIndex() > 0 && previousLocation() !== undefined;
+    if (hist) navigate(-1); // реальная история внутри приложения: возвращаемся туда, откуда пришли
+    else if (target !== null) navigate(target, { replace: true }); // истории нет: логический родитель
+    // корневой экран без истории: идти некуда (приложение не закрываем)
   }, [navigate]);
 
   const setOverride = useCallback((fn: (() => void) | null) => {
@@ -66,8 +72,8 @@ export function BackProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<BackApi>(
-    () => ({ canGoBack: parent !== null, goBack, setOverride }),
-    [parent, goBack, setOverride],
+    () => ({ canGoBack: parent !== null || hasHistory, goBack, setOverride }),
+    [parent, hasHistory, goBack, setOverride],
   );
   return <BackContext.Provider value={value}>{children}</BackContext.Provider>;
 }

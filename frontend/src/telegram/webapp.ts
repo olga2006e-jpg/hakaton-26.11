@@ -122,6 +122,11 @@ export function applyTheme(): void {
   syncTelegramColors();
 }
 
+/** Запуск по ссылке на покупку (book_…): такие ссылки просят компактный режим Telegram, поэтому на весь экран не раскрываем */
+export function isCompactLaunch(): boolean {
+  return getStartParam().startsWith("book_");
+}
+
 /** Вызываем один раз при старте приложения */
 export function initTelegram(): void {
   const tg = getWebApp();
@@ -129,7 +134,8 @@ export function initTelegram(): void {
   watchSystemTheme();
   if (!tg) return;
   tg.ready(); // сообщаем Telegram, что интерфейс готов (убирает лоадер)
-  tg.expand(); // раскрываем на всю высоту
+  // Основной запуск раскрываем на всю высоту; вход по ссылке на покупку остаётся компактным (пользователь может раскрыть сам)
+  if (!isCompactLaunch()) tg.expand();
   if (supports("7.7")) tg.disableVerticalSwipes?.(); // свайп вниз не закрывает приложение при скролле
   tg.onEvent("themeChanged", applyTheme);
 }

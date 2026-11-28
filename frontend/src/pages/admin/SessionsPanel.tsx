@@ -157,7 +157,16 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
       sales_mode: draft.salesMode,
       operator: draft.salesMode === "external" ? draft.operator : "",
     };
+    if (saving) return; // повторное нажатие, пока идёт подтверждение или запрос
     setSaving(true);
+    // Копия сеанса создаётся только после явной проверки даты и времени
+    if (editing.kind === "dup") {
+      const when = `${draft.date.split("-").reverse().join(".")} в ${draft.time}`;
+      if (!(await confirmAction(`Создать копию сеанса на ${when}? Проверьте дату и время: это новый сеанс.`))) {
+        setSaving(false);
+        return;
+      }
+    }
     try {
       if (editing.kind === "edit") await api.admin.updatePerformance(editing.perf.id, body);
       else await api.admin.addPerformance(show.id, body);
@@ -223,7 +232,7 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
             <Icon name="edit" size={16} /> Изменить
           </button>
           <button type="button" className={styles.tool} onClick={() => void copyBuyLink(p)} data-testid="s-copy-link">
-            <Icon name="copy" size={16} /> Скопировать ссылку на покупку
+            <Icon name="copy" size={16} /> Ссылка на покупку
           </button>
           <button type="button" className={styles.tool} onClick={() => open({ kind: "dup", from: p })} data-testid="s-dup">
             <Icon name="copy" size={16} /> Дублировать

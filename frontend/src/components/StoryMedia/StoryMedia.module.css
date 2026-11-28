@@ -1,7 +1,11 @@
 .media { position: absolute; inset: 0; background: #14100e; overflow: hidden; }
 .img, .video { -webkit-user-drag: none; user-select: none; pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
-.fallback {
+/* Фон на время загрузки и при ошибке: бордовый градиент в цвет интерфейса и белый знак театра, а не пустой чёрный кадр */
+.placeholder {
   position: absolute; inset: 0; display: grid; place-items: center;
-  background: var(--accent); color: var(--on-accent);
-  font-family: var(--font-display); font-size: 40vw; line-height: var(--lh-display);
+  background: linear-gradient(160deg, var(--brand-burgundy, #a8283c) 0%, #3a0f18 100%);
 }
+.placeholder img { width: min(58%, 260px); height: auto; aspect-ratio: 2048 / 416; opacity: 0.9; pointer-events: none; }
+.loadingPulse img { animation: phpulse 1.8s ease-in-out infinite; }
+@keyframes phpulse { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .loadingPulse img { animation: none; } }

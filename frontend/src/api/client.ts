@@ -117,6 +117,8 @@ export interface Api {
     addPerformance(showId: number, data: PerformanceInput): Promise<Performance>;
     updatePerformance(id: number, data: PerformanceInput): Promise<Performance>;
     deletePerformance(id: number): Promise<{ ok: boolean }>;
+    /** Копия спектакля: всегда скрытый черновик без сеансов; нужно явное подтверждение (confirm) */
+    duplicateShow(id: number): Promise<Show>;
     /** Загрузка файла с устройства (тело запроса = файл). Требует эндпоинт POST /api/admin/media; без него — ApiError 404/405. */
     getPromos(): Promise<PromoAdmin[]>;
     savePromo(id: number | null, data: PromoInput): Promise<PromoAdmin>;
@@ -221,6 +223,7 @@ const httpApi: Api = {
       request<Performance>(`/api/admin/shows/${showId}/performances`, { method: "POST", body: json(data) }),
     updatePerformance: (id, data) => request<Performance>(`/api/admin/performances/${id}`, { method: "PATCH", body: json(data) }),
     deletePerformance: (id) => request<{ ok: boolean }>(`/api/admin/performances/${id}`, { method: "DELETE" }),
+    duplicateShow: (id) => request<Show>(`/api/admin/shows/${id}/duplicate`, { method: "POST", body: json({ confirm: true }) }),
     getPromos: () => request<PromoAdmin[]>("/api/admin/promos"),
     savePromo: (id, data) =>
       request<PromoAdmin>(id ? `/api/admin/promos/${id}` : "/api/admin/promos", { method: id ? "PATCH" : "POST", body: json(data) }),

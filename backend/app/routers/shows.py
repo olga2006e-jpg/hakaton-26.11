@@ -58,6 +58,12 @@ def list_shows(month: str | None = Query(None)):
             key=lambda p: try_parse_dt(p["starts_at"]),
         )
         s["next_date"] = upcoming[0]["starts_at"] if upcoming else None
+        # Ближайший будущий сеанс независимо от статуса продажи (но не отменённый и не прошедший): для подписи «Ближайшая дата»
+        future = sorted(
+            (p for p in own if p.get("status") != "cancelled" and (try_parse_dt(p.get("starts_at")) or now) > now),
+            key=lambda p: try_parse_dt(p["starts_at"]),
+        )
+        s["nearest_date"] = future[0]["starts_at"] if future else None
         prices = [p["min_price"] for p in upcoming if p.get("min_price") is not None]
         s["price_from"] = min(prices) if prices else None
         s["_scenes"] = {p.get("scene") for p in own}

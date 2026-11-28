@@ -63,6 +63,8 @@ export interface Show {
   source_note?: string | null;
   // есть только в GET /api/shows (список)
   next_date?: string | null;
+  /** Ближайший будущий сеанс (не отменён), даже если билеты на него не продаются; подпись «Ближайшая дата» */
+  nearest_date?: string | null;
   price_from?: number | null;
   // есть в GET /api/shows/{id} и в админском списке
   performances?: Performance[];
@@ -80,7 +82,7 @@ export interface Me {
 }
 
 /** Тело запроса на создание/изменение спектакля (схема ShowIn) */
-export type ShowInput = Omit<Show, "id" | "next_date" | "price_from" | "performances">;
+export type ShowInput = Omit<Show, "id" | "next_date" | "nearest_date" | "price_from" | "performances">;
 
 /** Тело запроса на создание сеанса (схема PerformanceIn) */
 export interface PerformanceInput {

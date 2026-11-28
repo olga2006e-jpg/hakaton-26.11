@@ -45,7 +45,7 @@ export default function AfishaPage() {
       {role === "admin" && (
         <div className={styles.adminEntry}>
           <Button size="sm" variant="secondary" onClick={() => navigate("/admin")} data-testid="admin-entry">
-            <Icon name="edit" size={14} /> Управление
+            <Icon name="edit" size={14} /> Админ. кабинет
           </Button>
         </div>
       )}
