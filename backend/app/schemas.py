@@ -1,14 +1,40 @@
-from pydantic import BaseModel
+from typing import Literal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from .timeutil import parse_dt
+
+AGE_RATINGS = {0, 5, 6, 12, 16, 18}
+PerformanceStatus = Literal["on_sale", "sold_out", "cancelled"]
+
+
+def safe_ticket_url(value: str) -> str:
+    """Пустая строка — «ссылки нет» (сеанс не считается доступным к покупке).
+    Иначе только http/https с хостом; javascript:, data:, file: и пр. → 422."""
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if any(ord(c) < 33 for c in value):
+        raise ValueError("ссылка содержит пробелы или управляющие символы")
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname
+    except ValueError:
+        raise ValueError("некорректная ссылка")
+    if parts.scheme.lower() not in ("http", "https") or not host:
+        raise ValueError("допускаются только ссылки http(s):// с указанным хостом")
+    return value
 
 
 class ShowIn(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=200)
     slug: str = ""
     short_description: str = ""
     description: str = ""
     poster_url: str = ""
     gallery: list[str] = []
-    duration_minutes: int = 120
+    duration_minutes: int = Field(120, gt=0, le=24 * 60)
     genre: str = ""
     age_rating: int = 16
     is_premiere: bool = False
@@ -20,7 +46,22 @@ class ShowIn(BaseModel):
     cast: list[dict] = []  # [{"role": "...", "actor": "..."}]
     is_active: bool = True
     sort_order: int = 0
-    rating_yandex: float | None = None
+    rating_yandex: float | None = Field(None, ge=0, le=10)
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("название не может быть пустым")
+        return v
+
+    @field_validator("age_rating")
+    @classmethod
+    def _age(cls, v: int) -> int:
+        if v not in AGE_RATINGS:
+            raise ValueError(f"допустимые значения: {sorted(AGE_RATINGS)}")
+        return v
 
 
 class PerformanceIn(BaseModel):
@@ -28,19 +69,31 @@ class PerformanceIn(BaseModel):
     ends_at: str | None = None
     scene: str = "main"
     ticket_url: str = ""
-    min_price: int = 1000
-    max_price: int = 3500
-    status: str = "on_sale"
+    min_price: int = Field(1000, ge=0)
+    max_price: int = Field(3500, ge=0)
+    status: PerformanceStatus = "on_sale"
 
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def _iso(cls, v: str | None) -> str | None:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return None
+        try:
+            return parse_dt(v).isoformat()  # нормализуем к ISO со смещением
+        except ValueError:
+            raise ValueError("ожидается дата в формате ISO 8601")
 
-class SeatSelection(BaseModel):
-    seats: list[dict]  # [{"row": "1", "number": 5}, ...]
+    @field_validator("ticket_url")
+    @classmethod
+    def _url(cls, v: str) -> str:
+        return safe_ticket_url(v)
 
-
-class OrderIn(BaseModel):
-    performance_id: int
-    seats: list[dict]
-    name: str
-    phone: str
-    email: str
-    payment_method: str = "card"
+    @model_validator(mode="after")
+    def _consistency(self):
+        if self.starts_at is None:
+            raise ValueError("starts_at обязателен")
+        if self.ends_at and parse_dt(self.ends_at) <= parse_dt(self.starts_at):
+            raise ValueError("ends_at должен быть позже starts_at")
+        if self.min_price > self.max_price:
+            raise ValueError("min_price не может быть больше max_price")
+        return self

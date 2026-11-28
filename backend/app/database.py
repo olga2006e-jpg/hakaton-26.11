@@ -3,13 +3,13 @@ import os
 import sqlite3
 from contextlib import contextmanager
 
-from .config import DB_PATH
+from . import config
 
 
 @contextmanager
 def db():
-    os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    os.makedirs(os.path.dirname(config.DB_PATH) or ".", exist_ok=True)
+    conn = sqlite3.connect(config.DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:

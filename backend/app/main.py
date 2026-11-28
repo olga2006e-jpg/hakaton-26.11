@@ -1,6 +1,8 @@
+import sqlite3
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import FRONTEND_URL
@@ -24,6 +26,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+
+@app.exception_handler(sqlite3.IntegrityError)
+async def integrity_error(_: Request, exc: sqlite3.IntegrityError):
+    # нарушение ограничений БД (например, несуществующая связь) — ошибка данных, а не 500
+    return JSONResponse(status_code=422, content={"detail": "Некорректные данные"})
+
 
 app.include_router(shows.router)
 app.include_router(admin.router)
