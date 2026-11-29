@@ -203,19 +203,19 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.controls}>
-        <button type="button" aria-label="Приблизить" onClick={() => zoomButton(1.6)} disabled={view.k >= MAX_K}>
-          <Icon name="plus" size={16} />
-        </button>
-        <button type="button" aria-label="Весь зал" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k <= MIN_K && view.x === 0 && view.y === 0}>
-          <Icon name="expand" size={16} />
-        </button>
-        <button type="button" aria-label="Отдалить" onClick={() => zoomButton(1 / 1.6)} disabled={view.k <= MIN_K}>
-          <Icon name="minus" size={16} />
-        </button>
-      </div>
+      <div className={styles.frame} data-testid="hall-frame">
+        <div className={styles.controls}>
+          <button type="button" aria-label="Приблизить" onClick={() => zoomButton(1.6)} disabled={view.k >= MAX_K}>
+            <Icon name="plus" size={16} />
+          </button>
+          <button type="button" aria-label="Весь зал" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k <= MIN_K && view.x === 0 && view.y === 0}>
+            <Icon name="expand" size={16} />
+          </button>
+          <button type="button" aria-label="Отдалить" onClick={() => zoomButton(1 / 1.6)} disabled={view.k <= MIN_K}>
+            <Icon name="minus" size={16} />
+          </button>
+        </div>
 
-      <div className={styles.frame} style={{ aspectRatio: `${bounds.w} / ${bounds.h}` }}>
         <div
           ref={boxRef}
           className={styles.box}

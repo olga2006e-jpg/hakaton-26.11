@@ -122,9 +122,15 @@ export function applyTheme(): void {
   syncTelegramColors();
 }
 
-/** Запуск по ссылке на покупку (book_…): такие ссылки просят компактный режим Telegram, поэтому на весь экран не раскрываем */
+/**
+ * Компактный запуск: ссылка на покупку book_… БЕЗ суффикса _full (её собирает кабинет с &mode=compact; такие ссылки уже опубликованы).
+ * Ссылка book_…_full собрана с выключенным «Компактным режимом»: окно обычное, приложение раскрывается как всегда.
+ * Telegram не сообщает приложению параметр mode, поэтому режим продублирован в start_param.
+ * Все остальные входы (афиша, show_…, admin) компактными не считаются.
+ */
 export function isCompactLaunch(): boolean {
-  return getStartParam().startsWith("book_");
+  const p = getStartParam();
+  return p.startsWith("book_") && !p.endsWith("_full");
 }
 
 /** Вызываем один раз при старте приложения */

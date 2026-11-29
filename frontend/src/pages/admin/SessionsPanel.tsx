@@ -97,6 +97,8 @@ export function validateDraft(d: Draft, editing: Editing, siblings: Performance[
 export default function SessionsPanel({ shows, initialShowId, onShowChange, onChanged, onMessage }: Props) {
   const [showId, setShowId] = useState<number | null>(initialShowId ?? shows[0]?.id ?? null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [compactBy, setCompactBy] = useState<Record<number, boolean>>({}); // «Компактный режим» для ссылки каждого сеанса
+  const [linkBy, setLinkBy] = useState<Record<number, string>>({}); // последняя собранная ссылка (предпросмотр под сеансом)
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -181,14 +183,26 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
   };
 
   // Прямая ссылка на покупку ЭТОГО сеанса: сервер собирает её сам (имя бота и приложения из его настроек)
-  const copyBuyLink = async (p: Performance) => {
+  const buildLink = async (p: Performance, compact: boolean) => {
     let link = "";
     try {
-      link = (await api.admin.publications.draft(p.show_id, p.id)).link;
+      link = (await api.admin.publications.draft(p.show_id, p.id, compact)).link;
     } catch {
       /* сервер без публикаций — запасной вариант ниже */
     }
-    link = link || showDeepLink(p.show_id, p.id) || "";
+    return link || showDeepLink(p.show_id, p.id, compact) || "";
+  };
+  const isCompact = (id: number) => compactBy[id] !== false; // по умолчанию включён
+  const toggleCompact = async (p: Performance, v: boolean) => {
+    setCompactBy((m) => ({ ...m, [p.id]: v }));
+    if (linkBy[p.id]) {
+      const l = await buildLink(p, v); // предпросмотр обновляется сразу
+      setLinkBy((m) => ({ ...m, [p.id]: l }));
+    }
+  };
+  const copyBuyLink = async (p: Performance) => {
+    const link = await buildLink(p, isCompact(p.id));
+    setLinkBy((m) => ({ ...m, [p.id]: link }));
     if (!link) return onMessage("Не указано имя бота: ссылку собрать нельзя (BOT_USERNAME на сервере).", "error");
     const ok = await copyText(link);
     onMessage(ok ? "Ссылка на покупку скопирована. Она сразу открывает выбор мест на этот сеанс." : "Не удалось скопировать — выделите ссылку вручную.", ok ? "ok" : "error");
@@ -227,6 +241,10 @@ export default function SessionsPanel({ shows, initialShowId, onShowChange, onCh
         <p className={styles.sessionMeta}>
           {p.sales_mode === "external" ? `Продажа: у оператора${OPERATORS.find((o) => o.id === p.operator)?.id ? ` · ${OPERATORS.find((o) => o.id === p.operator)!.label}` : ""}` : "Продажа: в Telegram"}
         </p>
+        <label className={styles.checkRow}>
+          <input type="checkbox" checked={isCompact(p.id)} onChange={(e) => void toggleCompact(p, e.target.checked)} data-testid="s-compact" /> Компактный режим для ссылки
+        </label>
+        {linkBy[p.id] && <p className={styles.sessionMeta} data-testid="s-link-preview" style={{ wordBreak: "break-all" }}>{linkBy[p.id]}</p>}
         <div className={styles.sessionActions}>
           <button type="button" className={styles.tool} onClick={() => open({ kind: "edit", perf: p })} data-testid="s-edit">
             <Icon name="edit" size={16} /> Изменить

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from .. import config
 from ..auth import require_admin
 from ..database import db
-from ..links import legacy_link, mini_app_link
+from ..links import all_link_forms, mini_app_link
 from ..telegram_api import TelegramError, call
 from ..timeutil import THEATRE_TZ, try_parse_dt
 from .media import NAME_RE
@@ -48,6 +48,7 @@ def _get_perf(c, show_id: int, perf_id: int):
 class DraftIn(BaseModel):
     show_id: int
     performance_id: int | None = None
+    compact: bool = True  # только для ссылки на конкретный сеанс
 
 
 @router.get("/config", dependencies=[Depends(require_admin)])
@@ -80,7 +81,7 @@ def make_draft(body: DraftIn):
             lines.append(f"Билеты от {perf['min_price']} ₽")
     lines += ["", "Билеты — по кнопке ниже."]
     text = "\n".join(lines)
-    return {"text": text[:MAX_CAPTION - 4], "link": mini_app_link(body.show_id, body.performance_id), "button_text": BUTTON_TEXT}
+    return {"text": text[:MAX_CAPTION - 4], "link": mini_app_link(body.show_id, body.performance_id, body.compact), "compact": body.compact if body.performance_id else None, "button_text": BUTTON_TEXT}
 
 
 class PublishIn(BaseModel):
@@ -92,6 +93,7 @@ class PublishIn(BaseModel):
     idempotency_key: str = Field(min_length=8, max_length=64)
     # channel — настоящая публикация; me — пробное сообщение в личный чат администратора (в канал ничего не уходит)
     target: str = Field(default="channel", pattern="^(channel|me)$")
+    compact: bool = True  # режим запуска кнопки «Купить билет» для конкретного сеанса
 
 
 def _media(url: str | None):
@@ -121,10 +123,12 @@ def _send(chat_id, kind, file, text: str, markup: dict):
 def publish(body: PublishIn, request: Request, admin_id: int = Depends(require_admin)):
     if not body.confirm:
         raise HTTPException(422, "Нужно подтвердить публикацию")
-    link = mini_app_link(body.show_id, body.performance_id)
+    link = mini_app_link(body.show_id, body.performance_id, body.compact)
     if not link:
         raise HTTPException(503, "Не настроено имя бота (BOT_USERNAME): ссылку на приложение собрать нельзя")
-    body.text = body.text.replace(link, "").replace(legacy_link(body.show_id, body.performance_id), "").strip()  # ссылка живёт только в кнопке, в тексте её быть не должно
+    for form in sorted(all_link_forms(body.show_id, body.performance_id), key=len, reverse=True):
+        body.text = body.text.replace(form, "")
+    body.text = body.text.strip()  # ссылка живёт только в кнопке, в тексте её быть не должно
     if not body.text:
         raise HTTPException(422, "В тексте не осталось ничего, кроме ссылки")
     if body.target == "channel" and not config.PUBLICATION_DRY_RUN and (not config.TELEGRAM_CHANNEL_ID or not config.BOT_TOKEN):

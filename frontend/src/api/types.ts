@@ -234,6 +234,8 @@ export type PromoInput = Omit<PromoAdmin, "id" | "used_count">;
 export interface PublicationDraft {
   text: string;
   link: string;
+  /** Режим ссылки на сеанс: true — компактный (&mode=compact), false — обычный; null — ссылка на спектакль */
+  compact?: boolean | null;
   button_text: string;
 }
 export interface PublicationConfig {

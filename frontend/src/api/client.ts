@@ -125,8 +125,8 @@ export interface Api {
     deletePromo(id: number): Promise<{ ok: boolean }>;
     publications: {
       config(): Promise<PublicationConfig>;
-      draft(showId: number, performanceId: number | null): Promise<PublicationDraft>;
-      publish(body: { show_id: number; performance_id: number | null; text: string; media_url: string | null; idempotency_key: string; target?: "channel" | "me" }): Promise<PublicationResult>;
+      draft(showId: number, performanceId: number | null, compact?: boolean): Promise<PublicationDraft>;
+      publish(body: { show_id: number; performance_id: number | null; text: string; media_url: string | null; idempotency_key: string; target?: "channel" | "me"; compact?: boolean }): Promise<PublicationResult>;
     };
     stories: {
       list(): Promise<StoryAdmin[]>;
@@ -230,8 +230,8 @@ const httpApi: Api = {
     deletePromo: (id) => request<{ ok: boolean }>(`/api/admin/promos/${id}`, { method: "DELETE" }),
     publications: {
       config: () => request<PublicationConfig>("/api/admin/publications/config"),
-      draft: (showId, performanceId) =>
-        request<PublicationDraft>("/api/admin/publications/draft", { method: "POST", body: json({ show_id: showId, performance_id: performanceId }) }),
+      draft: (showId, performanceId, compact = true) =>
+        request<PublicationDraft>("/api/admin/publications/draft", { method: "POST", body: json({ show_id: showId, performance_id: performanceId, compact }) }),
       publish: (body) =>
         request<PublicationResult>("/api/admin/publications/publish", { method: "POST", body: json({ ...body, confirm: true }) }),
     },
