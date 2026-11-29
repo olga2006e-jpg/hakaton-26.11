@@ -239,6 +239,27 @@ def test_purchase_links_request_compact_mode_only_for_sessions(client, admin_hea
     assert old not in json.loads(tg.requests[-1][2])["text"]
 
 
+def test_compact_mode_is_per_link_in_draft_button_and_text_stripping(client, admin_headers, tg, data):
+    show, perf = data
+    base = f"https://t.me/test_bot/app?startapp=book_{show['id']}_{perf['id']}"
+    on = client.post("/api/admin/publications/draft", json={"show_id": show["id"], "performance_id": perf["id"], "compact": True}, headers=admin_headers).json()
+    off = client.post("/api/admin/publications/draft", json={"show_id": show["id"], "performance_id": perf["id"], "compact": False}, headers=admin_headers).json()
+    default = client.post("/api/admin/publications/draft", json={"show_id": show["id"], "performance_id": perf["id"]}, headers=admin_headers).json()
+    assert on["link"] == base + "&mode=compact" == default["link"] and on["compact"] is True
+    assert off["link"] == base + "_full" and "mode=" not in off["link"] and off["compact"] is False
+    # ссылка на спектакль не зависит от переключателя
+    sh = client.post("/api/admin/publications/draft", json={"show_id": show["id"], "compact": False}, headers=admin_headers).json()
+    assert "mode=" not in sh["link"] and sh["compact"] is None
+    # кнопка в Telegram совпадает с выбранным режимом; любая форма ссылки убирается из текста
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text=f"A {off['link']} {on['link']}", compact=False, idempotency_key="idem-0101").status_code == 200
+    p = json.loads(tg.requests[-1][2])
+    assert p["reply_markup"]["inline_keyboard"][0][0]["url"] == off["link"] and "t.me" not in p["text"]
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text="B другой", compact=True, idempotency_key="idem-0102").status_code == 200
+    assert json.loads(tg.requests[-1][2])["reply_markup"]["inline_keyboard"][0][0]["url"] == on["link"]
+    assert post(client, admin_headers, show_id=show["id"], performance_id=perf["id"], text="C", idempotency_key="idem-0103").status_code == 200  # по умолчанию — компактная
+    assert json.loads(tg.requests[-1][2])["reply_markup"]["inline_keyboard"][0][0]["url"].endswith("&mode=compact")
+
+
 # ---------- Round 9.3: защита от дублей, несколько администраторов ----------
 def test_identical_session_rejected_but_other_scene_or_time_allowed(client, admin_headers, data):
     show, perf = data

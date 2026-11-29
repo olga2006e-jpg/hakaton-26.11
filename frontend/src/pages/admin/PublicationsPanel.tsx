@@ -13,6 +13,14 @@ import styles from "./admin.module.css";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"];
 const isVideo = (u: string) => /\.(mp4|webm)$/i.test(u);
+const COMPACT_KEY = "admin.pub.compact";
+const readCompact = () => {
+  try {
+    return sessionStorage.getItem(COMPACT_KEY) !== "0"; // по умолчанию включён
+  } catch {
+    return true;
+  }
+};
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 /** Публикация в канал для сотрудника без технических навыков: 6 шагов, без ссылок и токенов вручную. */
@@ -21,6 +29,7 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
   const [showId, setShowId] = useState<number | null>(shows[0]?.id ?? null);
   const [perfId, setPerfId] = useState<number | null>(null);
   const [draft, setDraft] = useState<PublicationDraft | null>(null);
+  const [compact, setCompactState] = useState(readCompact);
   const [text, setText] = useState("");
   const [media, setMedia] = useState("");
   const [busy, setBusy] = useState<"draft" | "publish" | "test" | "upload" | null>(null);
@@ -30,6 +39,10 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
   const key = useRef(newKey());
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Список спектаклей мог прийти уже после первого показа панели (вкладка восстановлена после перезагрузки): выбираем первый
+  useEffect(() => {
+    if (showId === null && shows.length) setShowId(shows[0].id);
+  }, [shows, showId]);
   const show = shows.find((s) => s.id === showId);
   const sessions = useMemo(() => upcoming(show?.performances), [show]);
 
@@ -37,7 +50,7 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
   useEffect(() => {
     key.current = newKey();
     setDone("");
-  }, [showId, perfId, text, media]);
+  }, [showId, perfId, text, media, compact]);
   useEffect(() => {
     setPerfId(null);
     setDraft(null);
@@ -46,12 +59,25 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
     setError("");
   }, [showId]);
 
+  // Ссылка на сеанс собирается сервером; при смене режима обновляем предпросмотр сразу, текст поста не трогаем
+  const setCompact = (v: boolean) => {
+    setCompactState(v);
+    try {
+      sessionStorage.setItem(COMPACT_KEY, v ? "1" : "0");
+    } catch {
+      /* не критично */
+    }
+    if (draft && showId && perfId) {
+      api.admin.publications.draft(showId, perfId, v).then((d) => setDraft((cur) => (cur ? { ...cur, link: d.link, compact: d.compact } : cur))).catch((e) => setError((e as Error).message));
+    }
+  };
+
   const makeDraft = async () => {
     if (!showId) return;
     setBusy("draft");
     setError("");
     try {
-      const d = await api.admin.publications.draft(showId, perfId);
+      const d = await api.admin.publications.draft(showId, perfId, compact);
       setDraft(d);
       setText(d.text);
     } catch (e) {
@@ -83,7 +109,7 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
     setBusy("test");
     setError("");
     try {
-      await api.admin.publications.publish({ show_id: showId, performance_id: perfId, text, media_url: media || null, idempotency_key: newKey(), target: "me" });
+      await api.admin.publications.publish({ show_id: showId, performance_id: perfId, text, media_url: media || null, idempotency_key: newKey(), target: "me", compact });
       haptic.notify("success");
       onMessage("Пробный пост отправлен вам в личные сообщения от бота. В канале ничего не появилось.", "ok");
     } catch (e) {
@@ -100,7 +126,7 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
     setBusy("publish");
     setError("");
     try {
-      const r = await api.admin.publications.publish({ show_id: showId, performance_id: perfId, text, media_url: media || null, idempotency_key: key.current });
+      const r = await api.admin.publications.publish({ show_id: showId, performance_id: perfId, text, media_url: media || null, idempotency_key: key.current, compact });
       haptic.notify("success");
       setDone(r.status === "dry_run" ? "Тестовый режим: в канал ничего не отправлено." : r.already ? "Эта публикация уже была отправлена." : "Опубликовано в канале.");
       onMessage(r.status === "dry_run" ? "Проверка прошла, в канал ничего не отправлено (тестовый режим)" : "Пост опубликован в канале", "ok");
@@ -117,7 +143,7 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
     onMessage(ok ? "Текст скопирован. Кнопки «Купить билет» в нём нет — её добавляет только публикация из кабинета." : "Не удалось скопировать — выделите текст вручную", ok ? "ok" : "error");
   };
   const copyButtonLink = async () => {
-    const ok = draft?.link ? await copyText(draft.link) : false;
+    const ok = draft?.link ? await copyText(draft.link) : false; // ровно та ссылка, что в кнопке
     onMessage(ok ? "Ссылка скопирована" : "Не удалось скопировать ссылку", ok ? "ok" : "error");
   };
 
@@ -149,6 +175,11 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
           </select>
         </label>
         <p className={styles.hint}>Необязательно. Если выбрать сеанс, кнопка «Купить билет» откроет именно его.</p>
+        {perfId && (
+          <label className={styles.checkRow}>
+            <input type="checkbox" checked={compact} onChange={(e) => setCompact(e.target.checked)} data-testid="pub-compact" /> Компактный режим
+          </label>
+        )}
       </li>
 
       <li className={styles.step}>
@@ -199,8 +230,9 @@ export default function PublicationsPanel({ shows, onMessage }: { shows: ShowWit
               </div>
               <div className={styles.tgButton} data-testid="pub-button" role="presentation">{draft.button_text}</div>
             </div>
+            <p className={styles.hint} data-testid="pub-link-url" style={{ wordBreak: "break-all" }}>{draft.link}</p>
             <p className={styles.hint} data-testid="pub-link">
-              Кнопка откроет: {draft.link ? (perfId ? "выбранный сеанс" : "страницу спектакля") : "ссылка появится, когда на сервере указано имя бота"}. Ссылку в текст вставлять не нужно — она уже в кнопке.
+              Кнопка откроет: {draft.link ? (perfId ? `выбранный сеанс (${compact ? "компактное окно" : "обычное окно"})` : "страницу спектакля") : "ссылка появится, когда на сервере указано имя бота"}. Ссылку в текст вставлять не нужно — она уже в кнопке.
             </p>
           </>
         ) : (

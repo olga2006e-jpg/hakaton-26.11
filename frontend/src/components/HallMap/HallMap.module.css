@@ -1,6 +1,8 @@
 /* Схема занимает всё свободное место экрана (родитель — flex-колонка) и не искажается: SVG вписывается через meet */
+/* Схема забирает всё свободное место между шапкой и панелью действий; SVG сам вписывает зал целиком (meet), поэтому при смене
+   высоты окна Telegram (компактное ↔ полное) зал пересчитывается без наших обработчиков и не обрезается */
 .wrap {
-  flex: 0 1 auto; /* схема не растягивается на весь экран: под ней сразу идут действия, свободное место остаётся ниже */
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -8,10 +10,8 @@
 
 .frame {
   position: relative;
-  flex: 0 1 auto;
-  min-height: 260px;
-  /* рамка повторяет пропорции самой схемы (aspect-ratio задаёт компонент); по высоте — не больше экрана за вычетом панели действий */
-  max-height: max(280px, calc(var(--viewport-h) - 370px));
+  flex: 1 1 auto;
+  min-height: 132px;
   width: 100%;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
@@ -50,14 +50,14 @@
 .hit[data-state="dimmed"] { cursor: default; }
 .hit:focus-visible { stroke: var(--accent-ink); stroke-width: 1.6; }
 
-/* Кнопки масштаба — над схемой, а не поверх неё: сцену и места они не закрывают */
-.controls { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 6px; }
+/* Кнопки масштаба — внутри области схемы, в правом верхнем углу (отдельной строки над схемой нет) */
+.controls { position: absolute; z-index: 2; top: 6px; right: 6px; display: flex; flex-direction: column; gap: 4px; }
 .controls button {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--text);

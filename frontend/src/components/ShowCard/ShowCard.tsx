@@ -11,6 +11,12 @@ import FitTitle from "../ui/FitTitle";
 import { Skeleton } from "../ui/States";
 import styles from "./ShowCard.module.css";
 
+/** «0.66 / 1» или «3 / 4» → w/h */
+const ratioNum = (r: string) => {
+  const [a, b] = r.split("/").map((x) => parseFloat(x));
+  return a > 0 && b > 0 ? a / b : 0.75;
+};
+
 /**
  * Карточка афиши: слева вертикальный постер (сверху), справа название, дата, жанр и кнопка покупки.
  * Клик по постеру/названию → страница спектакля; кнопка → сразу выбор мест (пока покупка не включена — страница спектакля).
@@ -26,7 +32,7 @@ export default function ShowCard({ show }: { show: Show }) {
 
   return (
     <article className={styles.card}>
-      <Link to={`/show/${show.id}`} className={styles.media} aria-label={`Открыть спектакль «${show.title}»`}>
+      <Link to={`/show/${show.id}`} className={styles.media} style={{ "--r": ratioNum(art.ratio) } as React.CSSProperties} aria-label={`Открыть спектакль «${show.title}»`}>
         <Poster src={art.src} title={show.title} ratio={art.ratio} />
         <span className={styles.age}>{show.age_rating}+</span>
       </Link>
@@ -35,7 +41,7 @@ export default function ShowCard({ show }: { show: Show }) {
         <div className={styles.info}>
           <Badges items={showBadges(show)} />
           <Link to={`/show/${show.id}`} className={styles.titleLink}>
-            <FitTitle as="h2" className={styles.title} max={16}>
+            <FitTitle as="h2" className={styles.title} max={16} min={10}>
               {show.title}
             </FitTitle>
           </Link>

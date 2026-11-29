@@ -1,27 +1,27 @@
 /*
  * Карточка афиши: вертикальный постер слева (сверху), текст справа от верхнего края, кнопка покупки внизу.
  * Вертикальные файлы сохраняют свои пропорции; горизонтальные фото не растягиваются (рамка 3:4, обрезка по центру).
- * Высота карточки считается от реальной видимой области Telegram (--viewport-h = tg stable height), чтобы на экране
- * помещалось ≈ 2,5 карточки: вторая видна целиком, третья — наполовину, и понятно, что список можно листать.
  */
 .card {
-  --card-h: clamp(200px, calc((var(--viewport-h) - 34px) / 2.5 - 10px), 300px);
+  /* Высота карточки определяется содержимым (никакой связи с высотой окна): постер и текст — две колонки одной высоты */
   display: grid;
-  grid-template-columns: minmax(104px, 44%) minmax(0, 1fr);
-  gap: 12px;
-  align-items: start; /* постер и текст — от верхнего края; кнопка прижата к низу блока текста */
-  min-height: var(--card-h);
+  grid-template-columns: minmax(96px, 36%) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
   padding: 12px;
   background: transparent; /* фон как у страницы в обеих темах; рамка и акценты остаются */
   border: 1px solid var(--line);
 }
 
+/* Колонка постера: рамка тянется на всю высоту карточки (min — родные пропорции постера, --r = w/h), картинка не искажается (cover) */
 .media {
   position: relative;
-  display: block;
-  align-self: start;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  container-type: inline-size;
 }
+.media > :global(div) { flex: 1 1 auto; } /* рамка постера всегда доходит до низа карточки: пустоты под постером нет, лишнее по высоте/бокам обрезается по центру */
 
 .age {
   position: absolute;
@@ -43,13 +43,11 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  align-self: stretch; /* на всю высоту карточки, чтобы кнопка могла уйти вниз */
-  gap: 8px;
-  min-height: calc(var(--card-h) - 26px);
+  gap: 10px;
 }
 
-/* Текстовый блок прижат к верху (не центрируется); свободное место остаётся между метаданными и кнопкой */
-.info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; }
+/* Текст сверху; кнопка идёт сразу за ним (если колонка постера выше — кнопка прижимается к низу карточки) */
+.info { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; }
 .blurb {
   color: var(--muted);
   font-size: 13px;
@@ -67,13 +65,13 @@
   word-break: normal;
 }
 
-.dateLabel { font-size: 13px; line-height: 1.3; color: var(--muted); margin-bottom: -4px; }
+.dateLabel { font-size: 13px; line-height: 1.3; color: var(--muted); margin-bottom: -6px; }
 .date { font-size: 15px; font-weight: 700; line-height: 1.3; }
 .meta { color: var(--muted); font-size: 13px; line-height: 1.35; }
 
 /* Кнопка прижата к низу карточки; подпись и цена всегда в одну строку, размер подписи подстраивается под ширину колонки */
 .buy {
-  margin-top: auto;
+  margin-top: auto; /* если колонка постера выше текста, кнопка выравнивается по нижнему краю постера */
   min-height: 44px;
   white-space: nowrap;
   overflow: hidden;
@@ -84,9 +82,6 @@
 }
 
 @media (max-width: 340px) {
-  .card { grid-template-columns: minmax(96px, 40%) minmax(0, 1fr); gap: 10px; padding: 10px; }
-  .body { gap: 6px; }
+  .card { grid-template-columns: minmax(88px, 34%) minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .body { gap: 8px; }
 }
-
-/* Низкий экран (iPhone SE и меньше): краткое описание не показываем, иначе карточка перестаёт вмещаться в область Telegram */
-@media (max-height: 640px) { .blurb { display: none; } }

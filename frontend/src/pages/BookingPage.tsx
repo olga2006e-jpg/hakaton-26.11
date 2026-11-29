@@ -330,10 +330,10 @@ export default function BookingPage() {
 
   const legalNode = (
     <p className={styles.legal} data-testid="legal">
-      Имя, почту и телефон для билетов вы укажете в окне оплаты Telegram.
+      Имя, почту и телефон укажете в окне оплаты Telegram.
       {(publicCfg.data?.terms_url || publicCfg.data?.privacy_url) && (
         <>
-          {" "}Нажимая «Оплатить», вы принимаете{" "}
+          {" "}Нажимая «Оплатить», принимаете{" "}
           {publicCfg.data?.terms_url && (
             <a href={publicCfg.data.terms_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.terms_url!); }}>условия покупки</a>
           )}
@@ -389,59 +389,60 @@ export default function BookingPage() {
             : ""}
         </p>
 
-        {picked.length > 0 ? (
-          <details className={styles.sel} data-testid="picked">
-            <summary>
-              <span>
-                {picked.length} {plural(picked.length, ["место", "места", "мест"])}
-              </span>
-              <strong data-testid="total">{money(totalMinor)}</strong>
-              <Icon name="chevron" size={16} />
-            </summary>
-            <ul className={styles.pickedList} aria-label="Выбранные места" data-testid="picked-list">
-              {picked.map((sid) => {
-                const ref = seatIndex.get(sid)!;
-                const label = ref.seat.label ? `${titles[ref.sector.id]}, ${ref.seat.label}` : titles[ref.sector.id];
-                return (
-                  <li key={sid}>
-                    <span>{label}</span>
-                    <span>{money(inventory.seats[sid].price_minor)}</span>
-                    <button type="button" disabled={busy} data-picked={sid} aria-label={`Убрать место: ${label}, ${money(inventory.seats[sid].price_minor)}`} onClick={() => onSeat(sid, true)}>
-                      <Icon name="close" size={14} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-        ) : (
-          <div className={styles.selEmpty} data-testid="picked">
-            <span>Места не выбраны</span>
-            <strong data-testid="total">—</strong>
-          </div>
-        )}
-
-        {/* Лучшие места: подсказка по свободным местам; ничего не выбирает и не резервирует сама */}
-        {/* Лучшие места — главное действие наравне с покупкой: большая белая кнопка. Подсказка по свободным местам, ничего не резервирует */}
-        <Button
-          block
-          variant="light"
-          className={styles.bestBtn}
-          aria-expanded={bestOpen}
-          disabled={busy || confirmed}
-          data-testid="best-toggle"
-          onClick={() => {
-            if (bestOpen) {
-              setBestOpen(false);
-              setBest(null);
-            } else {
-              setBestOpen(true);
-              runBest(bestCount);
-            }
-          }}
-        >
-          <Icon name="star" size={16} /> Лучшие места
-        </Button>
+        <div className={styles.selRow}>
+          {picked.length > 0 ? (
+            <details className={styles.sel} data-testid="picked">
+              <summary>
+                <span>
+                  {picked.length} {plural(picked.length, ["место", "места", "мест"])}
+                </span>
+                <strong data-testid="total">{money(totalMinor)}</strong>
+                <Icon name="chevron" size={16} />
+              </summary>
+              <ul className={styles.pickedList} aria-label="Выбранные места" data-testid="picked-list">
+                {picked.map((sid) => {
+                  const ref = seatIndex.get(sid)!;
+                  const label = ref.seat.label ? `${titles[ref.sector.id]}, ${ref.seat.label}` : titles[ref.sector.id];
+                  return (
+                    <li key={sid}>
+                      <span>{label}</span>
+                      <span>{money(inventory.seats[sid].price_minor)}</span>
+                      <button type="button" disabled={busy} data-picked={sid} aria-label={`Убрать место: ${label}, ${money(inventory.seats[sid].price_minor)}`} onClick={() => onSeat(sid, true)}>
+                        <Icon name="close" size={14} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ) : (
+            <div className={styles.selEmpty} data-testid="picked">
+              <span>Не выбрано</span>
+              <strong data-testid="total">—</strong>
+            </div>
+          )}
+          {/* Лучшие места: подсказка по свободным местам; ничего не выбирает и не резервирует сама */}
+          {/* Лучшие места — главное действие наравне с покупкой: большая белая кнопка. Подсказка по свободным местам, ничего не резервирует */}
+          <Button
+            block
+            variant="light"
+            className={styles.bestBtn}
+            aria-expanded={bestOpen}
+            disabled={busy || confirmed}
+            data-testid="best-toggle"
+            onClick={() => {
+              if (bestOpen) {
+                setBestOpen(false);
+                setBest(null);
+              } else {
+                setBestOpen(true);
+                runBest(bestCount);
+              }
+            }}
+          >
+            <Icon name="star" size={16} /> Лучшие места
+          </Button>
+        </div>
         {bestOpen && (
           <div className={styles.panel} data-testid="best-panel">
             <div className={styles.panelRow} role="group" aria-label="Сколько мест нужно">
@@ -461,7 +462,7 @@ export default function BookingPage() {
               <p className={styles.panelNote} data-testid="best-result" role="status">
                 {best.none
                   ? "Свободных мест для такого заказа не нашлось."
-                  : `${best.together ? "Рядом друг с другом" : "Ближайшие свободные места"}: ближе к сцене и к центру. Это подсказка, а не гарантия обзора.`}
+                  : `${best.together ? "Рядом друг с другом" : "Ближайшие свободные места"}: ближе к сцене и центру. Это подсказка, не гарантия обзора.`}
                 {!best.none && (
                   <Button size="sm" variant="secondary" onClick={takeBest} data-testid="best-take">
                     Выбрать эти места
