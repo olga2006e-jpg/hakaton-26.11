@@ -265,3 +265,22 @@
 .dock { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
 [data-density="compact"] .seatBody { gap: 6px; }
 [data-density="compact"] .dock { padding-top: 6px; border-top: 1px solid var(--line-soft); }
+
+/* Сводка выбранных мест — одна строка: «N мест» · ряд/места (приглушённо, обрезается многоточием) · итог и шеврон */
+.sel summary { flex-wrap: nowrap; white-space: nowrap; }
+.selCount, .selTotal { flex: 0 0 auto; white-space: nowrap; }
+.sel summary > .selCount { flex: 0 0 auto; }
+.sel summary > .selWhere { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--muted); }
+.sel summary > svg { flex: 0 0 auto; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Компактная шапка: название слева и дата/время справа в одной строке; название подбирает размер под свободную ширину (без переноса) */
+[data-density="compact"] .seatHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+[data-density="compact"] .seatTitle { flex: 1 1 0; min-width: 0; text-align: left; line-height: 1.15; }
+[data-density="compact"] .seatMeta { margin: 0; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; text-align: right; margin-left: auto; }
+/* ★ и «Лучшие места» — на одной линии */
+.bestBtn, .bestHead { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.bestHead { justify-content: flex-start; }
+.bestBtn svg, .bestHead svg { flex: 0 0 auto; }
+/* Компактный режим: название — Cygre SemiBold 16 px (до 12 px), обычный регистр, одна строка, многоточие для очень длинных; в обычном режиме остаётся Onder */
+[data-density="compact"] .seatTitle { font-family: "Cygre", var(--font-body, sans-serif); font-weight: 600; text-transform: none; letter-spacing: 0; word-spacing: normal; line-height: 1.2; }

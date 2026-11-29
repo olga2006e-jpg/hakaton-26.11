@@ -19,6 +19,7 @@ import { formatDateTime, formatPrice, plural } from "../utils/format";
 const formatNumber = (n: number) => new Intl.NumberFormat("ru-RU").format(n).replace(/\u00a0/g, " ");
 import { isExternalSale } from "../utils/sales";
 import { recommendSeats } from "../utils/bestSeats";
+import { summarizeSeats } from "../utils/seatSummary";
 import { indexSeats, isFree, minorToMajor, priceTiers, sectorTitles, tierColor } from "../utils/hall";
 import { MAX_TICKETS, isBuyable, upcoming } from "../utils/shows";
 import styles from "./pages.module.css";
@@ -349,11 +350,12 @@ export default function BookingPage() {
   const tierColors = tiers.map((p, i) => tierColor(layout, p, i));
 
   const legalNode = (
+    // Пояснение про ввод имени, почты и телефона убрано; остаётся только согласие с условиями (если ссылки настроены на сервере)
+    (publicCfg.data?.terms_url || publicCfg.data?.privacy_url) ? (
     <p className={styles.legal} data-testid="legal">
-      Имя, почту и телефон для билетов вы укажете в окне оплаты Telegram.
-      {(publicCfg.data?.terms_url || publicCfg.data?.privacy_url) && (
+      {(
         <>
-          {" "}Нажимая «Оплатить», вы принимаете{" "}
+          Нажимая «Оплатить», вы принимаете{" "}
           {publicCfg.data?.terms_url && (
             <a href={publicCfg.data.terms_url} onClick={(e) => { e.preventDefault(); openExternalLink(publicCfg.data!.terms_url!); }}>условия покупки</a>
           )}
@@ -365,13 +367,14 @@ export default function BookingPage() {
         </>
       )}
     </p>
+    ) : null
   );
 
   return (
     <div className={styles.seatScreen} ref={setScreenEl} data-density={compact ? "compact" : "regular"} data-testid="seat-screen">
       {/* Компактная шапка: название и дата сеанса один раз; сеанс выбирают на предыдущем экране */}
       <header className={styles.seatHead}>
-        <FitTitle as="h1" className={styles.seatTitle} max={10}>
+        <FitTitle as="h1" className={styles.seatTitle} max={compact ? 16 : 10} min={compact ? 12 : 11} oneLine={compact}>
           {show.title}
         </FitTitle>
         <p className={styles.seatMeta}>
@@ -404,8 +407,8 @@ export default function BookingPage() {
       <HallMap layout={layout} inventory={inventory} selected={selected} filters={filters} onSeat={onSeat} recommended={best && best.ids.length ? { ids: best.ids, nonce: best.nonce } : null} />
 
       <div className={styles.seatBar}>
-        {/* Информация о месте появляется после нажатия; пока места не трогали, строка не занимает высоту */}
-        <p className={styles.seatInfo} role="status" aria-live="polite" data-testid="seat-info">
+        {/* Отдельной строки с информацией о месте нет: сводка выбранных мест — одна строка ниже. Для скринридеров нажатое место озвучивается */}
+        <p className={styles.srOnly} role="status" aria-live="polite" data-testid="seat-info">
           {inspected && inspectedInv
             ? `${titles[inspected.sector.id]}${inspected.seat.label ? `, ${inspected.seat.label}` : ""} · ${money(inspectedInv.price_minor)} · ${inspectedState}`
             : ""}
@@ -414,10 +417,11 @@ export default function BookingPage() {
         {picked.length > 0 ? (
           <details className={styles.sel} data-testid="picked">
             <summary>
-              <span>
+              <span className={styles.selCount}>
                 {picked.length} {plural(picked.length, ["место", "места", "мест"])}
               </span>
-              <strong data-testid="total">{money(totalMinor)}</strong>
+              <span className={styles.selWhere} data-testid="picked-summary">{summarizeSeats(picked.map((sid) => seatIndex.get(sid)!))}</span>
+              <strong className={styles.selTotal} data-testid="total">{money(totalMinor)}</strong>
               <Icon name="chevron" size={16} />
             </summary>
             <ul className={styles.pickedList} aria-label="Выбранные места" data-testid="picked-list">

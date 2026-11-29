@@ -5,6 +5,8 @@ interface Props {
   className?: string;
   /** Желаемый размер шрифта, px */
   max: number;
+  /** Вся строка в одну линию без переноса: размер подбирается под доступную ширину (до `min`) */
+  oneLine?: boolean;
   /** Нижняя граница, px: ниже не уменьшаем (дальше слово перенесётся, но только если иначе никак) */
   min?: number;
   children: string;
@@ -16,7 +18,7 @@ interface Props {
  * необходимости уменьшаем шрифт ровно настолько, чтобы оно поместилось в одну строку, но не меньше читаемого `min` (11px).
  * Если и так не помещается — включаем перенос по слогам (hyphens: auto), а не «рубим» слово в случайном месте.
  */
-export default function FitTitle({ as: Tag = "h1", className, max, min = 11, children }: Props) {
+export default function FitTitle({ as: Tag = "h1", className, max, min = 11, oneLine = false, children }: Props) {
   const ref = useRef<HTMLElement>(null);
   const [size, setSize] = useState(max);
   const [tight, setTight] = useState(false);
@@ -30,12 +32,14 @@ export default function FitTitle({ as: Tag = "h1", className, max, min = 11, chi
     const measure = () => {
       const avail = el.clientWidth;
       if (avail <= 0) return;
-      ctx.font = `${max}px ${getComputedStyle(el).fontFamily}`;
-      const widest = Math.max(...children.toUpperCase().split(/\s+/).map((w) => ctx.measureText(w).width), 1);
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontWeight} ${max}px ${cs.fontFamily}`;
+      const caps = cs.textTransform === "uppercase";
+      const widest = oneLine ? Math.max(ctx.measureText(caps ? children.toUpperCase() : children).width, 1) : Math.max(...children.toUpperCase().split(/\s+/).map((w) => ctx.measureText(w).width), 1);
       const natural = Math.floor(max * (avail / widest) * 0.97 * 10) / 10;
       const next = Math.max(min, Math.min(max, natural));
       // Слово не помещается даже на минимальном читаемом размере → разрешаем перенос по слогам (hyphens: auto, lang="ru")
-      setTight(natural < min);
+      setTight(oneLine ? false : natural < min);
       setSize((cur) => (Math.abs(cur - next) < 0.15 ? cur : next));
     };
     measure();
@@ -48,10 +52,10 @@ export default function FitTitle({ as: Tag = "h1", className, max, min = 11, chi
       ro.disconnect();
       document.fonts?.removeEventListener?.("loadingdone", measure);
     };
-  }, [children, max, min]);
+  }, [children, max, min, oneLine]);
 
   return (
-    <Tag ref={ref} className={className} data-fit={tight ? "hyphenate" : "natural"} style={{ fontSize: `${size}px`, ...(tight ? { hyphens: "auto", overflowWrap: "anywhere", paddingRight: "0.45em" } : null) }} lang="ru">
+    <Tag ref={ref} className={className} data-fit={tight ? "hyphenate" : "natural"} style={{ fontSize: `${size}px`, ...(oneLine ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : null), ...(tight ? { hyphens: "auto", overflowWrap: "anywhere", paddingRight: "0.45em" } : null) }} lang="ru">
       {children}
     </Tag>
   );
