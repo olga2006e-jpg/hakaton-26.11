@@ -139,15 +139,16 @@
 
 /* ---------- Экран выбора мест: вся высота доступной области, схема занимает остаток ---------- */
 .seatScreen {
-  flex: 1 1 auto;
+  flex: 1 1 auto; /* ровно видимая область: шапка и кнопка покупки на месте, прокручивается только средняя часть */
   min-height: 0;
+  overflow: hidden;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px var(--page-x) 0;
+  gap: 8px;
+  padding: 8px var(--page-x) calc(8px + var(--safe-bottom));
 }
 .seatHead { flex: 0 0 auto; }
 .seatTitle { font-size: 10px; line-height: var(--lh-display); word-spacing: var(--ws-display); overflow-wrap: break-word; }
@@ -177,13 +178,7 @@
 .priceChip[aria-pressed="true"] svg { color: var(--c); }
 .priceDot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 
-/* Панель действий приклеена к низу: кнопка покупки видна всегда, даже когда схема сжата до минимума и экран прокручивается */
-.seatBar { flex: 0 0 auto; position: sticky; bottom: 0; padding: 6px 0 calc(8px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line-soft); background: var(--bg); z-index: 3; }
-.selRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.selRow > .sel[open] { flex: 1 1 100%; order: 2; } /* список выбранных мест раскрывается на всю ширину под строкой */
-.selRow > .bestBtn { margin-left: auto; }
-.selRow > :first-child { flex: 1 1 auto; min-width: 0; }
-.bestBtn { flex: 0 0 auto; width: auto; min-height: 44px; padding-inline: 14px; }
+.seatBar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
 .seatInfo { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--muted); }
 .seatInfo:empty { display: none; }
 .limit { font-size: 14px; font-weight: 700; line-height: 1.35; }
@@ -197,7 +192,7 @@
 .sel summary strong, .selEmpty strong { font-family: var(--font-body); font-size: 16px; font-weight: 700; line-height: 1.3; }
 .sel summary svg { color: var(--muted); transition: transform 0.2s; transform: rotate(-90deg); }
 .sel[open] summary svg { transform: rotate(90deg); }
-.pickedList { list-style: none; max-height: min(26vh, 120px); overflow-y: auto; margin-bottom: 4px; }
+.pickedList { list-style: none; max-height: 26vh; overflow-y: auto; margin-bottom: 4px; }
 .pickedList li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; border-top: 1px solid var(--line-soft); }
 .pickedList li > span:first-child { flex: 1 1 auto; min-width: 0; }
 .pickedList li > span:nth-child(2) { font-weight: 700; white-space: nowrap; }
@@ -218,7 +213,6 @@
 .tool:disabled { opacity: 0.45; }
 .panel { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius); }
 .panelRow { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
-.panelRow > span { flex: 1 1 auto; }
 .count { width: 36px; height: 32px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); font-weight: 700; }
 .count[aria-pressed="true"] { border-color: var(--accent-ink); color: var(--accent-ink); }
 .panelNote { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
@@ -229,9 +223,9 @@
 .promoRows dt { color: var(--muted); }
 
 /* «Лучшие места» — одной строкой на любой ширине, высота как у «Купить» */
-.bestBtn { white-space: nowrap; font-size: 15px; letter-spacing: 0; }
+.bestBtn { white-space: nowrap; font-size: 16px; letter-spacing: 0; }
 
-.legal { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.legal { font-size: 13px; line-height: 1.4; color: var(--muted); }
 .legal a { color: var(--accent-ink); text-decoration: underline; }
 
 
@@ -241,73 +235,33 @@
 .stepBtn:disabled:not([aria-hidden="true"]) { opacity: 0.35; }
 .stepValue { min-width: 28px; text-align: center; font-family: var(--font-body); font-weight: 700; font-size: 17px; }
 
-/* Невысокое окно (компактный запуск Telegram, 400–560 px): плотнее шапка, фильтры и панель; ни один элемент не скрывается */
-@media (max-height: 600px) {
-  .seatScreen { gap: 4px; padding-top: 4px; }
-  .priceChip { min-height: 30px; }
-  .seatBar { gap: 4px; padding-top: 4px; }
-  .sel summary, .selEmpty { min-height: 32px; }
-  .panel { padding: 6px 8px; gap: 6px; }
-  .stepBtn { width: 36px; height: 36px; }
-  .panelNote { flex-direction: row; align-items: center; gap: 8px; }
-  .panelNote > button, .panelNote > :global(button) { flex: 0 0 auto; }
-}
+/* ---------- Три области экрана: шапка (фильтры) · гибкая схема · нижняя панель ----------
+   Высоты шапки и нижней панели предсказуемы, растёт и сжимается только схема (--map-min — её минимум; если места не хватает,
+   экран прокручивается, а не обрезается). Один компонент и одно состояние в обычном и компактном размере; композиция панели
+   одна и та же — вертикальная, по центру: сводка, «Лучшие места» на всю ширину, «Сколько мест?» со счётчиком по центру,
+   «Выбрать эти места» на всю ширину, «Купить». В невысоком окне уменьшаются только отступы и высота кнопок (≥ 44 px). */
+.seatScreen { --map-min: 240px; }
+.seatScreen[data-density="compact"] { --map-min: 132px; gap: 6px; padding-top: 6px; }
 
+/* Панель «Лучшие места» (заменяет белую кнопку): строка 1 — ★ «Лучшие места» слева, счётчик справа; строка 2 — «Выбрать эти места» на всю ширину */
+.panelRow { justify-content: space-between; gap: 8px; }
+.bestHead { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--text); }
+.bestHead:disabled { opacity: 0.5; }
+.panelNote { align-items: stretch; text-align: center; font-size: 14px; color: var(--text); }
 
-/* Compact booking: use actual container height. */
-.seatScreen {
-  container-name: booking;
-  container-type: size;
-  flex: 1 1 0;
-}
+[data-density="compact"] .priceChip { min-height: 34px; }
+[data-density="compact"] .seatBar { gap: 6px; padding-top: 6px; }
+[data-density="compact"] .sel summary, [data-density="compact"] .selEmpty { min-height: 34px; }
+[data-density="compact"] .panel { gap: 6px; padding: 4px 10px 8px; }
+[data-density="compact"] .bestBtn, [data-density="compact"] .bestHead { min-height: 44px; }
+[data-density="compact"] .stepBtn { width: 44px; height: 40px; }
+[data-density="compact"] .legal { line-height: 1.3; }
+[data-density="compact"] .dock > button[data-testid="buy"] { height: 48px; min-height: 48px; }
 
-@container booking (max-height: 600px) {
-  .seatBar {
-    gap: 4px;
-    padding-top: 4px;
-  }
-
-  .panel {
-    padding: 6px 8px;
-    gap: 4px;
-  }
-
-  .panelRow {
-    font-size: 13px;
-    gap: 4px;
-  }
-
-  .stepBtn {
-    width: 36px;
-    height: 36px;
-  }
-
-  .panelNote {
-    font-size: 11px;
-    line-height: 1.25;
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .panelNote > button {
-    flex: 0 0 auto;
-    font-size: 12px;
-    padding-inline: 8px;
-    min-height: 36px;
-  }
-
-  .bestBtn {
-    min-height: 40px;
-    padding: 6px 10px;
-    font-size: 13px;
-  }
-
-  .priceChip {
-    min-height: 30px;
-  }
-
-  .legal {
-    font-size: 11px;
-  }
-}
+/* ---------- Закреплённая кнопка покупки ----------
+   Шапка и dock имеют предсказуемую высоту; средняя область (.seatBody: схема + сводка + подбор мест) прокручивается, если не помещается.
+   Схема не меньше --map-min, поэтому при нехватке высоты прокручивается вторичное содержимое, а не кнопка покупки. */
+.seatBody { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+.dock { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+[data-density="compact"] .seatBody { gap: 6px; }
+[data-density="compact"] .dock { padding-top: 6px; border-top: 1px solid var(--line-soft); }

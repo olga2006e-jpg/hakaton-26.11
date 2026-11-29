@@ -27,6 +27,12 @@ interface Props {
   recommended?: { ids: readonly string[]; nonce: number } | null;
 }
 
+/** Реальный размер области схемы на экране, px */
+interface Size {
+  w: number;
+  h: number;
+}
+
 interface View {
   k: number;
   x: number;
@@ -35,6 +41,8 @@ interface View {
 
 const MIN_K = 1;
 const MAX_K = 8;
+const REC_MAX_K = 3; // потолок автоприближения: одно место не должно давать чрезмерного увеличения
+const CONTROLS_STRIP_PX = 44; // справа внутри схемы — столбец кнопок масштаба
 const TAP_SLOP_PX = 6; // сдвиг меньше этого — нажатие, больше — перемещение схемы
 const MIN_HIT_PX = 18; // зона нажатия места на экране не меньше этого, иначе по нему легко промахнуться
 
@@ -54,21 +62,42 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
 
   const svgRef = useRef<SVGSVGElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [view, setViewState] = useState<View>({ k: 1, x: 0, y: 0 });
   const viewRef = useRef(view);
-  const autoFocus = useRef(false);
+  // Реальный размер рамки (меняется при открытии панели «Лучшие места», смене высоты окна Telegram, повороте)
+  const [size, setSize] = useState<Size>({ w: 0, h: 0 });
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  // true — камеру двигал сам зритель (жест, колесо, кнопки): автоматическая подгонка под рекомендацию её больше не трогает
+  const manual = useRef(false);
 
+  /**
+   * Видимая область в единицах схемы. SVG вписывает схему через meet: масштаб s0 = min(W/bw, H/bh), лишнее место — поля по краям,
+   * поэтому видимая область шире/выше границ схемы, а её центр совпадает с центром схемы.
+   */
+  const visible = useCallback(() => {
+    const { w, h } = sizeRef.current;
+    const s0 = w > 0 && h > 0 ? Math.min(w / bounds.w, h / bounds.h) : 0;
+    const vw = s0 ? w / s0 : bounds.w;
+    const vh = s0 ? h / s0 : bounds.h;
+    return { vw, vh, vx: bounds.x + bounds.w / 2 - vw / 2, vy: bounds.y + bounds.h / 2 - vh / 2 };
+  }, [bounds]);
 
+  /** Схема не уходит за рамку: если она меньше окна по оси — стоит по центру, если больше — края не отрываются от краёв окна */
   const clampView = useCallback(
     (v: View): View => {
       const k = clampK(v.k);
-      const lox = (bounds.x + bounds.w) * (1 - k);
-      const hix = bounds.x * (1 - k);
-      const loy = (bounds.y + bounds.h) * (1 - k);
-      const hiy = bounds.y * (1 - k);
-      return { k, x: Math.min(hix, Math.max(lox, v.x)), y: Math.min(hiy, Math.max(loy, v.y)) };
+      const { vw, vh, vx, vy } = visible();
+      const axis = (b0: number, bl: number, v0: number, vl: number, cur: number) => {
+        if (k * bl <= vl) return (b0 + bl / 2) * (1 - k); // по центру (центр области = центр схемы)
+        const lo = v0 + vl - k * (b0 + bl);
+        const hi = v0 - k * b0;
+        return Math.min(hi, Math.max(lo, cur));
+      };
+      return { k, x: axis(bounds.x, bounds.w, vx, vw, v.x), y: axis(bounds.y, bounds.h, vy, vh, v.y) };
     },
-    [bounds],
+    [bounds, visible],
   );
   const setView = useCallback(
     (v: View) => {
@@ -80,68 +109,62 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
   );
 
   // Новая схема (другой сеанс) — показываем зал целиком
-  useEffect(() => setView({ k: 1, x: 0, y: 0 }), [layout, setView]);
-
-  // «Лучшие места»: приближаемся к рекомендованным местам (выбор и резерв не выполняются)
-  const recNonce = recommended?.nonce;
   useEffect(() => {
-    autoFocus.current = false;
-    if (!recommended || !recommended.ids.length) return;
+    manual.current = false;
+    setView({ k: 1, x: 0, y: 0 });
+  }, [layout, setView]);
 
-    const box = boxRef.current;
-    if (!box) return;
+  // Размер рамки: следим за реальной областью схемы
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const read = () => setSize((cur) => (Math.abs(cur.w - el.clientWidth) < 0.5 && Math.abs(cur.h - el.clientHeight) < 0.5 ? cur : { w: el.clientWidth, h: el.clientHeight }));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-    const pts = layout.sectors
-      .flatMap((sector) => sector.seats)
-      .filter((seat) => recommended.ids.includes(seat.id))
-      .map((seat) => seat.center);
-
-    if (!pts.length) return;
-
+  // «Лучшие места»: приближаемся к рекомендованным местам (выбор и резерв не выполняются).
+  // Масштаб считается по РЕАЛЬНОЙ видимой области (после открытия панели рамка уже другого размера) и пересчитывается при смене размера,
+  // пока зритель сам не двигал схему. Новая рекомендация (nonce) снова отдаёт камеру автоматике.
+  const recNonce = recommended?.nonce;
+  const recIds = recommended?.ids;
+  useEffect(() => {
+    if (recNonce !== undefined) manual.current = false;
+  }, [recNonce]);
+  useEffect(() => {
+    if (!recIds || recIds.length === 0 || manual.current || size.w === 0) return;
+    const set = new Set(recIds);
+    const pts = layout.sectors.flatMap((s) => s.seats).filter((s) => set.has(s.id)).map((s) => s.center);
+    if (pts.length === 0) return;
     const xs = pts.map((p) => p[0]);
     const ys = pts.map((p) => p[1]);
-
+    // Камера считается в пикселях по ФАКТИЧЕСКОМУ размеру рамки (после перестройки экрана): s0 — масштаб «зал целиком»,
+    // справа резервируется полоса под кнопки масштаба, чтобы они не закрывали места.
+    const { w: W, h: H } = sizeRef.current;
+    const s0 = Math.min(W / bounds.w, H / bounds.h);
+    const usableW = Math.max(40, W - CONTROLS_STRIP_PX);
+    // вокруг мест оставляем поле (~4 шага между местами с каждой стороны) — видно, где они находятся в зале
     const bw = Math.max(...xs) - Math.min(...xs) + SEAT_HIT_R * 8;
     const bh = Math.max(...ys) - Math.min(...ys) + SEAT_HIT_R * 8;
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
     const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-
-    autoFocus.current = true;
-
-    const focus = () => {
-      if (!autoFocus.current) return;
-
-      const { width, height } = box.getBoundingClientRect();
-      if (width <= 0 || height <= 0) return;
-
-      const fit = Math.min(width / bounds.w, height / bounds.h);
-      const target = 4 * (width / bounds.w) / fit;
-
-      const k = clampK(Math.min(
-        bounds.w / bw,
-        bounds.h / bh,
-        target,
-        MAX_K
-      ));
-
-      setView({
-        k,
-        x: bounds.x + bounds.w / 2 - k * cx,
-        y: bounds.y + bounds.h / 2 - k * cy,
-      });
-    };
-
-    focus();
-
-    const observer = new ResizeObserver(focus);
-    observer.observe(box);
-
-    return () => {
-      observer.disconnect();
-      autoFocus.current = false;
-    };
+    const k = clampK(Math.min(usableW / (s0 * bw), H / (s0 * bh), REC_MAX_K));
+    // центр рекомендации — в центре свободной области (без полосы кнопок): px = s0·(k·cx + x − bcx) + W/2 = (W − полоса)/2
+    const bcx = bounds.x + bounds.w / 2;
+    const bcy = bounds.y + bounds.h / 2;
+    setView({ k, x: bcx - k * cx - CONTROLS_STRIP_PX / 2 / s0, y: bcy - k * cy });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recNonce, layout, bounds, setView]);
+  }, [recNonce, size.w, size.h]);
+
+  // Размер рамки изменился, а камеру двигал зритель: только возвращаем схему в допустимые границы
+  useEffect(() => {
+    if (size.w === 0) return;
+    const v = viewRef.current;
+    if (manual.current || !recIds || recIds.length === 0) setView(v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h]);
 
   /** Экранные пиксели → единицы схемы (до масштабирования) */
   const toUnits = (cx: number, cy: number) => {
@@ -152,11 +175,17 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
   };
 
   const zoomAt = (factor: number, ux: number, uy: number) => {
-    autoFocus.current = false;
+    manual.current = true; // камеру ведёт зритель
     const v = viewRef.current;
     const k = clampK(v.k * factor);
     const r = k / v.k;
     setView({ k, x: ux - (ux - v.x) * r, y: uy - (uy - v.y) * r });
+  };
+
+  /** «Весь зал»: полный вид; дальше камера принадлежит зрителю, автоподгонка под рекомендацию её не вернёт */
+  const resetView = () => {
+    manual.current = true;
+    setView({ k: 1, x: 0, y: 0 });
   };
 
   const zoomButton = (factor: number) => zoomAt(factor, bounds.x + bounds.w / 2, bounds.y + bounds.h / 2);
@@ -166,7 +195,6 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
   const gesture = useRef({ sx: 0, sy: 0, moved: false, pinched: false, seat: null as string | null, dist: 0, mx: 0, my: 0 });
 
   const onPointerDown = (e: React.PointerEvent) => {
-    autoFocus.current = false;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current;
     if (pointers.current.size === 1) {
@@ -210,6 +238,7 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
     }
     if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > TAP_SLOP_PX) g.moved = true;
     if (g.moved) {
+      manual.current = true;
       const { pxPerUnit } = toUnits(e.clientX, e.clientY);
       const v = viewRef.current;
       setView({ ...v, x: v.x + (e.clientX - prev.x) / pxPerUnit, y: v.y + (e.clientY - prev.y) / pxPerUnit });
@@ -249,24 +278,24 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
 
   const money = (minor: number) => formatPrice(minorToMajor(minor));
 
+  const controls = (
+      <div className={styles.controls}>
+        <button type="button" aria-label="Приблизить" onClick={() => zoomButton(1.6)} disabled={view.k >= MAX_K}>
+          <Icon name="plus" size={16} />
+        </button>
+        <button type="button" aria-label="Весь зал" onClick={resetView} disabled={view.k <= MIN_K && view.x === 0 && view.y === 0}>
+          <Icon name="expand" size={16} />
+        </button>
+        <button type="button" aria-label="Отдалить" onClick={() => zoomButton(1 / 1.6)} disabled={view.k <= MIN_K}>
+          <Icon name="minus" size={16} />
+        </button>
+      </div>
+  );
+
   return (
     <div className={styles.wrap}>
-      <div className={styles.frame} data-testid="hall-frame">
-        <div className={styles.controls}>
-          <button type="button" aria-label="Приблизить" onClick={() => zoomButton(1.6)} disabled={view.k >= MAX_K}>
-            <Icon name="plus" size={16} />
-          </button>
-          <button type="button" aria-label="Весь зал" onClick={() => {
-              autoFocus.current = false;
-              setView({ k: 1, x: 0, y: 0 });
-            }} disabled={view.k <= MIN_K && view.x === 0 && view.y === 0}>
-            <Icon name="expand" size={16} />
-          </button>
-          <button type="button" aria-label="Отдалить" onClick={() => zoomButton(1 / 1.6)} disabled={view.k <= MIN_K}>
-            <Icon name="minus" size={16} />
-          </button>
-        </div>
-
+      <div ref={frameRef} className={styles.frame} data-testid="hall-frame">
+        {controls}
         <div
           ref={boxRef}
           className={styles.box}
