@@ -30,7 +30,7 @@ export default function TicketsPage() {
         <h2>История покупок пока недоступна</h2>
         <p>Список купленных билетов появится здесь позже. Если нужна помощь с заказом — обратитесь в билетный стол.</p>
         <div style={{ marginTop: 18 }}>
-          <Button block onClick={() => navigate("/")}>
+          <Button block onClick={() => navigate("/catalogue")}>
             Выбрать спектакль
           </Button>
         </div>
@@ -51,7 +51,7 @@ export default function TicketsPage() {
         <section className="section">
           <h2 className="section-title">Для сотрудников</h2>
           <Button block variant="secondary" onClick={() => navigate("/admin")}>
-            <Icon name="edit" size={16} /> Управление афишей
+            <Icon name="edit" size={16} /> Админ. кабинет
           </Button>
         </section>
       )}

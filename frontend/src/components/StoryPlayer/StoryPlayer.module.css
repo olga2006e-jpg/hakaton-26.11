@@ -36,7 +36,15 @@
   gap: 12px;
   padding: 12px var(--page-x) 0;
 }
-.gallery { width: auto; min-width: 128px; }
+.gallery { width: auto; min-width: 96px; flex: 0 0 auto; }
+/* «Админ. кабинет» — второстепенная кнопка: полупрозрачная, контур вместо заливки, чтобы не спорить с «Афиша» */
+.adminBtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; min-width: 0; padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.4); color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.55); border-radius: var(--radius);
+  font-family: var(--font-body); font-size: 14px; font-weight: 500; line-height: 1.2; white-space: nowrap;
+}
 /* Предпросмотр в кабинете: рамка телефона вместо полного экрана */
 .preview { height: 100%; }
 

@@ -72,7 +72,7 @@ export default function ShowPage() {
           <EmptyState
             title="Спектакль не найден"
             text="Возможно, он уже снят с репертуара."
-            action={<Button onClick={() => navigate("/", { replace: true })}>Открыть афишу</Button>}
+            action={<Button onClick={() => navigate("/catalogue", { replace: true })}>Открыть афишу</Button>}
           />
         ) : (
           <ErrorState error={error} onRetry={reload} />

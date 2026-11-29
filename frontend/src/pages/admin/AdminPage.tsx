@@ -9,7 +9,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
 import { useAsync } from "../../hooks/useAsync";
 import { confirmLeave } from "../../hooks/useUnsavedGuard";
-import { haptic } from "../../telegram/webapp";
+import { confirmAction, haptic } from "../../telegram/webapp";
 import { formatDateTime } from "../../utils/format";
 import { copyText, showDeepLink } from "../../utils/links";
 import { upcoming } from "../../utils/shows";
@@ -45,9 +45,26 @@ export default function AdminPage() {
   const shows = useAsync(() => (isAdmin ? api.admin.getShows() : Promise.resolve([])), [isAdmin]);
 
   const [view, setView] = useState<View>({ mode: "list" });
-  const [tab, setTab] = useState<Tab>("shows");
+  // Раздел кабинета запоминается на время сеанса: возврат из «Просмотр приложения» открывает тот же раздел
+  const [tab, setTabState] = useState<Tab>(() => {
+    try {
+      const t = sessionStorage.getItem("admin.tab") as Tab | null;
+      return t && TABS.some((x) => x.id === t) ? t : "shows";
+    } catch {
+      return "shows";
+    }
+  });
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    try {
+      sessionStorage.setItem("admin.tab", t);
+    } catch {
+      /* хранилище недоступно — не критично */
+    }
+  };
   const [sessionsShow, setSessionsShow] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [dupBusy, setDupBusy] = useState<number | null>(null);
   const dirty = useRef(false); // в открытой форме есть несохранённые изменения
   const setDirty = (v: boolean) => {
     dirty.current = v;
@@ -146,6 +163,22 @@ export default function AdminPage() {
       shows.reload();
     } catch (err) {
       notify((err as Error).message, "error");
+    }
+  };
+
+  // Копия спектакля — только с подтверждением, всегда скрытый черновик; пока запрос идёт, кнопка заблокирована (двойной тап не создаст вторую копию)
+  const duplicateShow = async (show: ShowWithPerformances) => {
+    if (dupBusy !== null) return;
+    if (!(await confirmAction(`Создать копию спектакля «${show.title}»? Копия будет скрытым черновиком без сеансов — на витрине она не появится, пока вы её не покажете.`))) return;
+    setDupBusy(show.id);
+    try {
+      const copy = await api.admin.duplicateShow(show.id);
+      notify(`Копия создана как скрытый черновик: «${copy.title}». Сеансы добавьте отдельно.`, "ok");
+      shows.reload();
+    } catch (err) {
+      notify((err as Error).message, "error");
+    } finally {
+      setDupBusy(null);
     }
   };
 
@@ -254,7 +287,10 @@ export default function AdminPage() {
                     <button className={styles.iconBtn} onClick={() => toggleVisible(s)} aria-label={s.is_active ? `Скрыть: ${s.title}` : `Показать: ${s.title}`}>
                       <Icon name={s.is_active ? "eye" : "eyeOff"} size={18} />
                     </button>
-                    <button className={styles.iconBtn} onClick={() => copyLink(s)} aria-label={`Скопировать ссылку: ${s.title}`}>
+                    <button className={styles.iconBtn} onClick={() => copyLink(s)} aria-label={`Скопировать ссылку на спектакль: ${s.title}`} data-testid="copy-show-link">
+                      <Icon name="share" size={18} />
+                    </button>
+                    <button className={styles.iconBtn} disabled={dupBusy !== null} onClick={() => duplicateShow(s)} aria-label={`Создать копию спектакля: ${s.title}`} data-testid="duplicate-show">
                       <Icon name="copy" size={18} />
                     </button>
                   </div>

@@ -20,6 +20,9 @@ export default function ShowCard({ show }: { show: Show }) {
   const hasTickets = show.price_from != null;
   // Вертикальная афиша слева: официальная афиша, затем вертикальное фото из галереи; горизонтальное не растягиваем
   const art = usePortraitAsset(show);
+  // Прошедшие даты как «ближайшие» не показываем
+  const candidate = show.nearest_date ?? show.next_date ?? null;
+  const nearest = candidate && new Date(candidate).getTime() > Date.now() ? candidate : null;
 
   return (
     <article className={styles.card}>
@@ -36,11 +39,10 @@ export default function ShowCard({ show }: { show: Show }) {
               {show.title}
             </FitTitle>
           </Link>
-          {show.next_date && (
-            <p className={styles.date}>
-              {formatDayMonth(show.next_date)} · {formatWeekday(show.next_date)}, {formatTime(show.next_date)}
-            </p>
-          )}
+          <p className={styles.dateLabel}>Ближайшая дата:</p>
+          <p className={styles.date} data-testid="card-date">
+            {nearest ? `${formatDayMonth(nearest)} · ${formatWeekday(nearest)}, ${formatTime(nearest)}` : "пока не назначена"}
+          </p>
           <p className={styles.meta}>{[show.genre, formatDuration(show.duration_minutes)].filter(Boolean).join(" · ")}</p>
           {show.short_description?.trim() && <p className={styles.blurb}>{show.short_description}</p>}
         </div>

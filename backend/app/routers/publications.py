@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from .. import config
 from ..auth import require_admin
 from ..database import db
-from ..links import mini_app_link
+from ..links import legacy_link, mini_app_link
 from ..telegram_api import TelegramError, call
 from ..timeutil import THEATRE_TZ, try_parse_dt
 from .media import NAME_RE
@@ -124,7 +124,7 @@ def publish(body: PublishIn, request: Request, admin_id: int = Depends(require_a
     link = mini_app_link(body.show_id, body.performance_id)
     if not link:
         raise HTTPException(503, "Не настроено имя бота (BOT_USERNAME): ссылку на приложение собрать нельзя")
-    body.text = body.text.replace(link, "").strip()  # ссылка живёт только в кнопке, в тексте её быть не должно
+    body.text = body.text.replace(link, "").replace(legacy_link(body.show_id, body.performance_id), "").strip()  # ссылка живёт только в кнопке, в тексте её быть не должно
     if not body.text:
         raise HTTPException(422, "В тексте не осталось ничего, кроме ссылки")
     if body.target == "channel" and not config.PUBLICATION_DRY_RUN and (not config.TELEGRAM_CHANNEL_ID or not config.BOT_TOKEN):

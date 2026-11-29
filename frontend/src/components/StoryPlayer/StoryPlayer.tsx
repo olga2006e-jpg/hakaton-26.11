@@ -269,25 +269,25 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
 
       <div className={styles.top} data-ctl>
         {!preview && role === "admin" ? (
-          <Button variant="light" onClick={() => navigate("/admin")} data-testid="admin-entry" className={styles.gallery}>
-            Редактор
-          </Button>
+          <button type="button" onClick={() => navigate("/admin")} data-testid="admin-entry" className={styles.adminBtn}>
+            Админ. кабинет
+          </button>
         ) : (
           <span />
         )}
         {preview ? (
-          <Button variant="light" onClick={onClose} data-testid="preview-close" className={styles.gallery}>
+          <Button size="sm" onClick={onClose} data-testid="preview-close" className={styles.gallery}>
             Закрыть
           </Button>
         ) : (
-          <Button variant="light" onClick={() => navigate("/catalogue")} data-testid="gallery" className={styles.gallery}>
-            Галерея
+          <Button size="sm" onClick={() => navigate("/catalogue")} data-testid="gallery" className={styles.gallery}>
+            Афиша
           </Button>
         )}
       </div>
 
       <div className={styles.info}>
-        {show && <Badges items={showBadges(show)} />}
+        {show && <Badges items={showBadges(show)} onMedia />}
         {current.title && (
           <FitTitle as="h1" className={styles.title} max={22}>
             {current.title}

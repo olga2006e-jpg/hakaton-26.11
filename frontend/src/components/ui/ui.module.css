@@ -6,21 +6,19 @@
   gap: 8px;
   min-width: 0;
   min-height: var(--tap);
-  padding: 0 16px;
+  padding: 10px 20px;
   border-radius: var(--radius);
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  word-spacing: var(--ws-display);
+  /* Функциональные элементы — Cygre (Onder остаётся только для крупных заголовков и названий спектаклей) */
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
   transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
   user-select: none;
-  line-height: var(--lh-display); /* у Onder очень высокие заглавные: в две строки они иначе касаются */
-  padding-block: 6px;
+  line-height: 1.25;
   text-align: center;
-  overflow-wrap: normal; /* подпись кнопки не рвём посередине слова: лучше перенос между словами */
-  word-break: keep-all;
+  overflow-wrap: break-word; /* длинная русская подпись переносится по словам и не вылезает из кнопки */
   hyphens: none;
 }
 .btn:active:not(:disabled) { transform: scale(0.98); }
@@ -30,9 +28,9 @@
 .primary:active:not(:disabled) { background: var(--accent-pressed); }
 
 .secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
-.ghost { background: transparent; color: var(--accent-ink); padding: 0 8px; }
+.ghost { background: transparent; color: var(--accent-ink); padding: 6px 8px; }
 
-.sm { min-height: 40px; padding: 0 12px; font-size: 11px; }
+.sm { min-height: 40px; padding: 6px 14px; font-size: 14px; }
 .block { width: 100%; }
 /* Кнопка действия оплаты: одна и та же высота во всех состояниях, подпись в одну строку по центру */
 .fixed { height: 52px; min-height: 52px; padding-block: 0; flex: 0 0 auto; }
@@ -104,22 +102,28 @@
 .chipActive { background: var(--text); color: var(--bg); border-color: var(--text); }
 .chip:disabled { opacity: 0.4; text-decoration: line-through; }
 
-/* ---------- Бейджи ---------- */
+/* ---------- Бейджи (редакционные метки) ----------
+ * Единый вид как на сайте театра: тонкая прямоугольная рамка, красные рамка и текст, Cygre, без заливки.
+ * Возрастной рейтинг — отдельный элемент (.age в карточке), с метками не смешивается. */
 .badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .badge {
-  display: inline-block;
-  padding: 4px 8px;
-  font-family: var(--font-display);
-  font-size: 8px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  border-radius: var(--radius);
-  line-height: var(--lh-display); word-spacing: var(--ws-display);
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  border: 1px solid var(--accent-ink);
+  border-radius: 0;
+  color: var(--accent-ink);
+  background: transparent;
+  white-space: nowrap;
 }
-.badge_accent { background: var(--accent); color: var(--on-accent); }
-.badge_dark { background: var(--text); color: var(--bg); }
-.badge_outline { border: 1px solid var(--accent-ink); color: var(--accent-ink); }
+/* Поверх фото/видео историй: тот же контур, но светлый — читается на любом кадре */
+.onMedia .badge { color: #fff; border-color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65); }
 
 /* Светлая прямоугольная кнопка (белая, чёрный шрифт Onder): «Лучшие места», «Галерея». Цвета не зависят от темы — по ТЗ */
 .light { background: #ffffff; color: #000000; border: 1.5px solid #000000; }

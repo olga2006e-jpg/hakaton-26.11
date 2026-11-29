@@ -47,7 +47,7 @@ export default function StoriesPage() {
   // Нечего показывать (сотрудники скрыли всё, либо афиша пуста): открываем каталог, а не пустой экран
   if (items.length === 0) return data?.configured ? <Navigate to="/catalogue" replace /> : (
     <div className="page">
-      <EmptyState title="Пока пусто" text="Новые спектакли появятся совсем скоро." action={<Button onClick={() => navigate("/catalogue")}>Галерея</Button>} />
+      <EmptyState title="Пока пусто" text="Новые спектакли появятся совсем скоро." action={<Button onClick={() => navigate("/catalogue")}>Афиша</Button>} />
     </div>
   );
 

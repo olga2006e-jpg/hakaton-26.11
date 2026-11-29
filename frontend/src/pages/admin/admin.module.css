@@ -82,8 +82,8 @@
 .group { border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); min-width: 0; }
 .group > summary {
   display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 14px;
-  font-family: var(--font-display); font-size: 12px; line-height: var(--lh-display); word-spacing: var(--ws-display);
-  text-transform: uppercase; cursor: pointer; list-style: none;
+  font-family: var(--font-body); font-size: 17px; font-weight: 600; line-height: 1.3;
+  cursor: pointer; list-style: none;
 }
 .group > summary::-webkit-details-marker { display: none; }
 .group > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform 0.2s; }
@@ -170,8 +170,8 @@
 .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .steps { counter-reset: step; display: flex; flex-direction: column; gap: 18px; list-style: none; }
 .step { counter-increment: step; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.stepTitle { font-size: 13px; display: flex; align-items: center; gap: 10px; overflow-wrap: normal; word-break: keep-all; }
-.stepTitle::before { content: counter(step); display: inline-grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 14px; }
+.stepTitle { font-size: 13px; display: flex; align-items: baseline; gap: 6px; overflow-wrap: normal; word-break: keep-all; }
+.stepTitle::before { content: counter(step) "."; flex: 0 0 auto; font-family: var(--font-body); font-weight: 700; font-size: inherit; line-height: inherit; }
 .postPreview { border: 1px solid var(--line); background: var(--surface); max-width: 420px; }
 .postPreview img, .postPreview video { display: block; width: 100%; height: auto; max-height: 320px; object-fit: contain; background: var(--surface-2); }
 .postText { padding: 12px; font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }

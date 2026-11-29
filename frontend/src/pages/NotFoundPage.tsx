@@ -9,7 +9,7 @@ export default function NotFoundPage() {
       <EmptyState
         title="Страница не найдена"
         text="Похоже, ссылка устарела."
-        action={<Button onClick={() => navigate("/", { replace: true })}>Открыть афишу</Button>}
+        action={<Button onClick={() => navigate("/catalogue", { replace: true })}>Открыть афишу</Button>}
       />
     </div>
   );

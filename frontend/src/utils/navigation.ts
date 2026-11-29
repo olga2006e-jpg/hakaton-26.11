@@ -1,15 +1,15 @@
 /**
- * Карта «родителей» экранов. Именно сюда ведёт «Назад», если нельзя безопасно
- * вернуться по истории (deep link, перезагрузка, пришли с вкладки).
- *   /booking/:id → /show/:id → /
- *   /about, /tickets, /admin, неизвестные адреса → /
- * Корневой экран один — афиша (/): родителя нет, «Назад» там скрыта, чтобы не зациклиться и не выйти из приложения.
+ * Логическая иерархия экранов (используется, только если реальной истории внутри приложения нет — deep link, перезагрузка):
+ *   Истории (/) → Афиша (/catalogue) → Спектакль (/show/:id) → Выбор мест (/booking/:id) → оплата в Telegram.
+ *   /about, /tickets, /admin и неизвестные адреса → Афиша.
+ * Корневой экран один — Истории (/): родителя нет, «Назад» там скрыта, чтобы не зациклиться.
  */
 export function parentOf(pathname: string): string | null {
   const [, section, id] = pathname.split("/"); // "/booking/5" → ["", "booking", "5"]
   if (!section) return null;
+  if (section === "catalogue") return "/";
   if (section === "booking" && id) return `/show/${id}`;
-  return "/";
+  return "/catalogue";
 }
 
 /**
@@ -34,4 +34,38 @@ export function currentIndex(): number {
 export function previousLocation(): string | undefined {
   const idx = currentIndex();
   return idx > 0 ? visited[idx - 1] : undefined;
+}
+
+// ---------- Прокрутка по шагам истории ----------
+// Позицию фиксируем в момент действия пользователя (касание/клик/«Назад»), ДО смены экрана. Запись «при каждой прокрутке» или
+// «при уходе» не годится: новый экран короче, браузер уже сбросил прокрутку, и в память попадает 0.
+const scrolls = new Map<string, number>();
+const MAX_SCROLLS = 50;
+let currentKey = "";
+export function saveScrollNow(): void {
+  if (!currentKey) return;
+  if (scrolls.size >= MAX_SCROLLS && !scrolls.has(currentKey)) scrolls.delete(scrolls.keys().next().value as string);
+  scrolls.set(currentKey, window.scrollY);
+}
+export function trackScroll(key: string): () => void {
+  currentKey = key;
+  const on = () => saveScrollNow();
+  document.addEventListener("click", on, true);
+  document.addEventListener("pointerup", on, true);
+  window.addEventListener("pagehide", on);
+  return () => {
+    document.removeEventListener("click", on, true);
+    document.removeEventListener("pointerup", on, true);
+    window.removeEventListener("pagehide", on);
+  };
+}
+/** Список мог ещё не догрузиться: пробуем до ~1 с, пока страница не станет достаточно высокой */
+export function restoreScroll(key: string): void {
+  const y = scrolls.get(key) ?? 0;
+  let tries = 0;
+  const step = () => {
+    window.scrollTo(0, y);
+    if (Math.abs(window.scrollY - y) > 2 && tries++ < 20) window.setTimeout(step, 50);
+  };
+  requestAnimationFrame(step);
 }

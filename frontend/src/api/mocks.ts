@@ -137,6 +137,7 @@ export const mockApi: Api = {
           return {
             ...s,
             next_date: onSale[0]?.starts_at ?? null,
+            nearest_date: perfsOf(s.id).find((p) => p.status !== "cancelled" && new Date(p.starts_at).getTime() > Date.now())?.starts_at ?? null,
             price_from: onSale.length ? Math.min(...onSale.map((p) => p.min_price ?? 0)) : null,
           };
         }),
@@ -190,6 +191,7 @@ export const mockApi: Api = {
     },
     uploadMedia: () => Promise.reject(new ApiError(404, "Not Found")),
     optimizeVideo: () => Promise.reject(new ApiError(404, "Not Found")),
+    duplicateShow: () => Promise.reject(new ApiError(404, "Not Found")),
     getPromos: () => Promise.resolve([]),
     savePromo: () => Promise.reject(new ApiError(404, "Not Found")),
     deletePromo: () => Promise.reject(new ApiError(404, "Not Found")),

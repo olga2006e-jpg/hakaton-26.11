@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { restoreScroll, trackScroll } from "../../utils/navigation";
 import { backButton, mainButton } from "../../telegram/webapp";
 import BackButton from "../BackButton/BackButton";
 import { BackProvider, useBack } from "./BackContext";
@@ -38,10 +39,14 @@ function Shell() {
     mainButton.hide();
   }, []);
 
-  // Новый экран всегда открываем с начала
+  // Новый экран открываем с начала, а при возврате «назад» восстанавливаем прежнюю прокрутку (список афиши не «улетает» наверх)
+  const { key } = useLocation();
+  const navType = useNavigationType();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (navType === "POP") restoreScroll(key);
+    else window.scrollTo(0, 0);
+    return trackScroll(key);
+  }, [key, navType]);
 
   return (
     <div className={`${styles.app} ${fixed ? styles.appFixed : ""}`}>
