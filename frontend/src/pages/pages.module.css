@@ -252,3 +252,62 @@
   .panelNote { flex-direction: row; align-items: center; gap: 8px; }
   .panelNote > button, .panelNote > :global(button) { flex: 0 0 auto; }
 }
+
+
+/* Compact booking: use actual container height. */
+.seatScreen {
+  container-name: booking;
+  container-type: size;
+  flex: 1 1 0;
+}
+
+@container booking (max-height: 600px) {
+  .seatBar {
+    gap: 4px;
+    padding-top: 4px;
+  }
+
+  .panel {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .panelRow {
+    font-size: 13px;
+    gap: 4px;
+  }
+
+  .stepBtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .panelNote {
+    font-size: 11px;
+    line-height: 1.25;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .panelNote > button {
+    flex: 0 0 auto;
+    font-size: 12px;
+    padding-inline: 8px;
+    min-height: 36px;
+  }
+
+  .bestBtn {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .priceChip {
+    min-height: 30px;
+  }
+
+  .legal {
+    font-size: 11px;
+  }
+}

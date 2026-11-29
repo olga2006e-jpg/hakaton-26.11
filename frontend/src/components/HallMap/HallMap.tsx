@@ -56,6 +56,8 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
   const boxRef = useRef<HTMLDivElement>(null);
   const [view, setViewState] = useState<View>({ k: 1, x: 0, y: 0 });
   const viewRef = useRef(view);
+  const autoFocus = useRef(false);
+
 
   const clampView = useCallback(
     (v: View): View => {
@@ -83,19 +85,63 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
   // «Лучшие места»: приближаемся к рекомендованным местам (выбор и резерв не выполняются)
   const recNonce = recommended?.nonce;
   useEffect(() => {
-    if (!recommended || recommended.ids.length === 0) return;
-    const pts = layout.sectors.flatMap((s) => s.seats).filter((s) => recommended.ids.includes(s.id)).map((s) => s.center);
-    if (pts.length === 0) return;
+    autoFocus.current = false;
+    if (!recommended || !recommended.ids.length) return;
+
+    const box = boxRef.current;
+    if (!box) return;
+
+    const pts = layout.sectors
+      .flatMap((sector) => sector.seats)
+      .filter((seat) => recommended.ids.includes(seat.id))
+      .map((seat) => seat.center);
+
+    if (!pts.length) return;
+
     const xs = pts.map((p) => p[0]);
     const ys = pts.map((p) => p[1]);
+
     const bw = Math.max(...xs) - Math.min(...xs) + SEAT_HIT_R * 8;
     const bh = Math.max(...ys) - Math.min(...ys) + SEAT_HIT_R * 8;
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
     const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const k = clampK(Math.min(bounds.w / bw, bounds.h / bh, 4));
-    setView({ k, x: bounds.x + bounds.w / 2 - k * cx, y: bounds.y + bounds.h / 2 - k * cy });
+
+    autoFocus.current = true;
+
+    const focus = () => {
+      if (!autoFocus.current) return;
+
+      const { width, height } = box.getBoundingClientRect();
+      if (width <= 0 || height <= 0) return;
+
+      const fit = Math.min(width / bounds.w, height / bounds.h);
+      const target = 4 * (width / bounds.w) / fit;
+
+      const k = clampK(Math.min(
+        bounds.w / bw,
+        bounds.h / bh,
+        target,
+        MAX_K
+      ));
+
+      setView({
+        k,
+        x: bounds.x + bounds.w / 2 - k * cx,
+        y: bounds.y + bounds.h / 2 - k * cy,
+      });
+    };
+
+    focus();
+
+    const observer = new ResizeObserver(focus);
+    observer.observe(box);
+
+    return () => {
+      observer.disconnect();
+      autoFocus.current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recNonce]);
+  }, [recNonce, layout, bounds, setView]);
 
   /** Экранные пиксели → единицы схемы (до масштабирования) */
   const toUnits = (cx: number, cy: number) => {
@@ -106,6 +152,7 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
   };
 
   const zoomAt = (factor: number, ux: number, uy: number) => {
+    autoFocus.current = false;
     const v = viewRef.current;
     const k = clampK(v.k * factor);
     const r = k / v.k;
@@ -119,6 +166,7 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
   const gesture = useRef({ sx: 0, sy: 0, moved: false, pinched: false, seat: null as string | null, dist: 0, mx: 0, my: 0 });
 
   const onPointerDown = (e: React.PointerEvent) => {
+    autoFocus.current = false;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current;
     if (pointers.current.size === 1) {
@@ -208,7 +256,10 @@ export default function HallMap({ layout, inventory, selected, filters, onSeat, 
           <button type="button" aria-label="Приблизить" onClick={() => zoomButton(1.6)} disabled={view.k >= MAX_K}>
             <Icon name="plus" size={16} />
           </button>
-          <button type="button" aria-label="Весь зал" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k <= MIN_K && view.x === 0 && view.y === 0}>
+          <button type="button" aria-label="Весь зал" onClick={() => {
+              autoFocus.current = false;
+              setView({ k: 1, x: 0, y: 0 });
+            }} disabled={view.k <= MIN_K && view.x === 0 && view.y === 0}>
             <Icon name="expand" size={16} />
           </button>
           <button type="button" aria-label="Отдалить" onClick={() => zoomButton(1 / 1.6)} disabled={view.k <= MIN_K}>
