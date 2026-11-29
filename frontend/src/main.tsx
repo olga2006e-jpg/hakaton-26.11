@@ -11,8 +11,7 @@ applyDeepLink(); // ?startapp=show_42 → /show/42
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {/* future-флаги включают поведение react-router v7 заранее (и убирают предупреждения) */}
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <App />
     </BrowserRouter>
   </React.StrictMode>,
