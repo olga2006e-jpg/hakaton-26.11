@@ -178,9 +178,9 @@
 .priceDot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 
 .seatBar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
-.seatInfo { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--muted); }
+.seatInfo { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--muted); }
 .seatInfo:empty { display: none; }
-.limit { font-size: 12px; font-weight: 700; line-height: 1.35; }
+.limit { font-size: 14px; font-weight: 700; line-height: 1.35; }
 .limit:empty { display: none; }
 .problem { color: var(--accent-ink); }
 
@@ -208,10 +208,10 @@
 
 /* Лучшие места и промокод */
 .tools { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; font-weight: 700; color: var(--accent-ink); }
 .tool:disabled { opacity: 0.45; }
 .panel { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius); }
-.panelRow { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.panelRow { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
 .panelRow > span { flex: 1 1 auto; }
 .count { width: 36px; height: 32px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); font-weight: 700; }
 .count[aria-pressed="true"] { border-color: var(--accent-ink); color: var(--accent-ink); }
@@ -223,15 +223,11 @@
 .promoRows dt { color: var(--muted); }
 
 /* «Лучшие места» — одной строкой на любой ширине, высота как у «Купить» */
-.bestBtn { white-space: nowrap; font-size: clamp(9px, 3.3vw, 11px); letter-spacing: 0; }
+.bestBtn { white-space: nowrap; font-size: 16px; letter-spacing: 0; }
 
-.legal { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.legal { font-size: 13px; line-height: 1.4; color: var(--muted); }
 .legal a { color: var(--accent-ink); text-decoration: underline; }
 
-/* ---------- Шаг «Оформление» перед окном оплаты ---------- */
-.checkout { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
-.checkoutTitle { font-size: 11px; }
-.promoApplied { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }
 
 /* Счётчик «Лучших мест»: − N + (минус скрыт при одном месте, но не сдвигает остальное) */
 .stepper { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
