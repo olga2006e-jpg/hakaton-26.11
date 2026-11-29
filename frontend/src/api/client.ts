@@ -7,7 +7,10 @@ import type {
   PromoQuote,
   PublicConfig,
   PublicationConfig,
+  PublicationContent,
   PublicationDraft,
+  PublicationNormalized,
+  PublicationSaved,
   PublicStories,
   StoryAdmin,
   StoryInput,
@@ -126,7 +129,13 @@ export interface Api {
     publications: {
       config(): Promise<PublicationConfig>;
       draft(showId: number, performanceId: number | null, compact?: boolean): Promise<PublicationDraft>;
-      publish(body: { show_id: number; performance_id: number | null; text: string; media_url: string | null; idempotency_key: string; target?: "channel" | "me"; compact?: boolean }): Promise<PublicationResult>;
+      publish(body: PublicationContent & { idempotency_key: string; target?: "channel" | "me" }): Promise<PublicationResult>;
+      normalize(body: PublicationContent): Promise<PublicationNormalized>;
+      drafts: {
+        list(): Promise<PublicationSaved[]>;
+        save(body: PublicationContent, id?: number | null): Promise<PublicationSaved>;
+        remove(id: number): Promise<void>;
+      };
     };
     stories: {
       list(): Promise<StoryAdmin[]>;
@@ -234,6 +243,12 @@ const httpApi: Api = {
         request<PublicationDraft>("/api/admin/publications/draft", { method: "POST", body: json({ show_id: showId, performance_id: performanceId, compact }) }),
       publish: (body) =>
         request<PublicationResult>("/api/admin/publications/publish", { method: "POST", body: json({ ...body, confirm: true }) }),
+      normalize: (body) => request<PublicationNormalized>("/api/admin/publications/normalize", { method: "POST", body: json(body) }),
+      drafts: {
+        list: () => request<PublicationSaved[]>("/api/admin/publications/drafts"),
+        save: (body, id) => request<PublicationSaved>(id ? `/api/admin/publications/drafts/${id}` : "/api/admin/publications/drafts", { method: id ? "PUT" : "POST", body: json(body) }),
+        remove: (id) => request<void>(`/api/admin/publications/drafts/${id}`, { method: "DELETE" }),
+      },
     },
     stories: {
       list: () => request<StoryAdmin[]>("/api/admin/stories"),

@@ -231,12 +231,46 @@ export interface PromoAdmin {
 }
 export type PromoInput = Omit<PromoAdmin, "id" | "used_count">;
 
+export interface PublicationEntity {
+  type: "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "code" | "pre" | "text_link" | "blockquote" | "expandable_blockquote";
+  offset: number; // UTF-16
+  length: number;
+  url?: string;
+}
 export interface PublicationDraft {
   text: string;
+  /** Форматирование автотекста (название — жирным) */
+  entities?: PublicationEntity[];
   link: string;
   /** Режим ссылки на сеанс: true — компактный (&mode=compact), false — обычный; null — ссылка на спектакль */
   compact?: boolean | null;
   button_text: string;
+}
+/** Содержимое публикации в том виде, в каком оно уходит в Telegram: текст + entities + подпись кнопки */
+export interface PublicationContent {
+  show_id: number;
+  performance_id: number | null;
+  text: string;
+  entities: PublicationEntity[];
+  button_text: string | null;
+  media_url: string | null;
+  compact: boolean;
+}
+export interface PublicationNormalized {
+  text: string;
+  entities: PublicationEntity[];
+  button_text: string;
+  link: string;
+  errors: string[];
+  length: number;
+  limit: number;
+  method: "sendMessage" | "sendPhoto" | "sendVideo";
+  entities_field: "entities" | "caption_entities";
+}
+export interface PublicationSaved extends PublicationContent {
+  id: number;
+  link: string;
+  updated_at: string;
 }
 export interface PublicationConfig {
   channel_configured: boolean;

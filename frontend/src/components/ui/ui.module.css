@@ -73,6 +73,9 @@
 /* ---------- Заголовок страницы ---------- */
 .pageHeader { padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
 .pageHeaderRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pageHeaderOneRow { flex-wrap: nowrap; }
+.pageHeaderOneRow > :first-child { flex: 1 1 auto; }
+.pageHeaderOneRow > :not(:first-child) { flex: 0 0 auto; }
 .pageTitle { font-size: 14px; min-width: 0; overflow-wrap: break-word; line-height: var(--lh-display); word-spacing: var(--ws-display); }
 .pageSubtitle { color: var(--muted); margin-top: 4px; }
 

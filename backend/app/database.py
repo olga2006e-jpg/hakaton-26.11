@@ -76,6 +76,12 @@ def init_db():
             conn.execute("ALTER TABLE performances ADD COLUMN sales_mode TEXT DEFAULT 'native'")
         if "operator" not in pcols:
             conn.execute("ALTER TABLE performances ADD COLUMN operator TEXT DEFAULT ''")
+        # Round 9.4: форматирование и подпись кнопки у записей публикаций (старые записи остаются как есть — значения NULL)
+        pubcols = {r["name"] for r in conn.execute("PRAGMA table_info(publications)").fetchall()}
+        if pubcols and "entities_json" not in pubcols:
+            conn.execute("ALTER TABLE publications ADD COLUMN entities_json TEXT")
+        if pubcols and "button_text" not in pubcols:
+            conn.execute("ALTER TABLE publications ADD COLUMN button_text TEXT")
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS promos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -96,7 +102,18 @@ def init_db():
             content_hash TEXT NOT NULL,
             status TEXT NOT NULL,              -- sending | posted | failed | dry_run
             message_id INTEGER, error TEXT,
-            created_by INTEGER, created_at TEXT DEFAULT (datetime('now'))
+            created_by INTEGER, created_at TEXT DEFAULT (datetime('now')),
+            entities_json TEXT, button_text TEXT
+        );
+        CREATE TABLE IF NOT EXISTS publication_drafts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            show_id INTEGER NOT NULL, performance_id INTEGER,
+            compact INTEGER NOT NULL DEFAULT 1,
+            text TEXT NOT NULL DEFAULT '',
+            entities_json TEXT NOT NULL DEFAULT '[]',
+            button_text TEXT NOT NULL DEFAULT '',
+            media_url TEXT NOT NULL DEFAULT '',
+            created_by INTEGER, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
         );
         CREATE TABLE IF NOT EXISTS stories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

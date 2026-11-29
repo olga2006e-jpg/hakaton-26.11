@@ -199,6 +199,12 @@ export const mockApi: Api = {
       config: () => Promise.resolve({ channel_configured: false, bot_configured: false, link_configured: false, dry_run: false, button_text: "Купить билет" }),
       draft: () => Promise.reject(new ApiError(404, "Not Found")),
       publish: () => Promise.reject(new ApiError(404, "Not Found")),
+      normalize: () => Promise.reject(new ApiError(404, "Not Found")),
+      drafts: {
+        list: () => Promise.resolve([]),
+        save: () => Promise.reject(new ApiError(404, "Not Found")),
+        remove: () => Promise.reject(new ApiError(404, "Not Found")),
+      },
     },
   },
 };

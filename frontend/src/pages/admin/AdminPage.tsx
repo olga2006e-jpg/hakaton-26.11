@@ -242,13 +242,16 @@ export default function AdminPage() {
 
   // ---------- Разделы кабинета ----------
   return (
-    <div className={`page ${styles.admin}`}>
-      <div className={styles.previewRow}>
-        <button type="button" className={styles.previewLink} onClick={() => navigate("/")} data-testid="preview-app">
-          <Icon name="eye" size={18} /> Просмотр приложения
-        </button>
-      </div>
-      <PageHeader title="Кабинет" subtitle={`${auth.data?.first_name ? `Здравствуйте, ${auth.data.first_name}!` : "Здравствуйте!"} Изменения сразу видны зрителям.`} />
+    <div className={`page ${styles.admin} ${tab === "publications" ? styles.wide : ""}`}>
+      <PageHeader
+        title="Кабинет"
+        oneRow
+        action={
+          <Button variant="light" className={styles.toApp} onClick={() => navigate("/")} data-testid="preview-app">
+            <Icon name="eye" size={18} /> К приложению
+          </Button>
+        }
+      />
       {banner}
 
       <div className={styles.tabs} role="tablist" aria-label="Разделы кабинета">

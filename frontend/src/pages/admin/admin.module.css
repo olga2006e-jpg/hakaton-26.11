@@ -7,10 +7,10 @@
 .admin > * { min-width: 0; }
 .admin h1 { overflow-wrap: break-word; }
 
-/* «Просмотр приложения»: первая строка кабинета, ниже безопасной зоны Telegram; без рамки и подложки, с воздухом сверху и снизу */
-.previewRow { padding: calc(var(--safe-top) + 8px) 0 12px; margin-bottom: 12px; }
-.previewLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; font-size: 16px; font-weight: 700; color: var(--accent-ink); }
-.previewLink:active { opacity: 0.6; }
+/* Шапка кабинета: «Кабинет» слева, белая кнопка «К приложению» справа, одна строка, без отдельной полосы навигации */
+.admin > header:first-child { padding-top: var(--safe-top); margin-bottom: 4px; }
+.toApp { min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; gap: 8px; border-radius: var(--radius); }
+.admin.wide { max-width: 1120px; }
 
 /* ---------- Разделы ---------- */
 .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; }
@@ -214,3 +214,28 @@
 .previewOverlay { position: absolute; inset: 0; z-index: 70; background: #000; display: flex; justify-content: center; }
 .previewOverlay > div { width: 100%; max-width: 480px; height: 100%; }
 .saveBar { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Публикации: редактор слева, предпросмотр справа (на телефоне — вкладки) ---------- */
+.pubWrap { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pubTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pubTab { min-height: 44px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); font-size: 15px; font-weight: 700; }
+.pubTabOn { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pubGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+.pubCol { min-width: 0; }
+.pubCol[data-hidden="true"] { display: none; }
+.pubSticky { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stepTitle2 { font-size: 13px; }
+.pubErrors { list-style: none; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--accent-ink); border-radius: var(--radius); font-size: 14px; line-height: 1.4; color: var(--accent-ink); }
+.over { color: var(--accent-ink); font-weight: 700; }
+.draftList { list-style: none; display: flex; flex-direction: column; }
+.draftItem { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line-soft); }
+.draftCur { background: var(--surface-2); }
+.draftOpen { flex: 1 1 auto; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 6px 4px; text-align: left; }
+.draftOpen strong { font-size: 15px; }
+.draftOpen span { font-size: 14px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 960px) {
+  .pubTabs { display: none; }
+  .pubGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); }
+  .pubCol[data-hidden="true"] { display: block; }
+  .pubGrid > .pubCol:last-child .pubSticky { position: sticky; top: 12px; }
+}
