@@ -61,7 +61,7 @@
 .title {
   line-height: var(--lh-display);
   word-spacing: var(--ws-display);
-  overflow-wrap: break-word; /* слова не режем посередине; запасной перенос по слогам включает FitTitle */
+  overflow-wrap: normal; /* слова не режем и не переносим по слогам; размер подбирает FitTitle */
   word-break: normal;
 }
 

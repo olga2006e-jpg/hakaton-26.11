@@ -12,3 +12,14 @@
 .contacts { display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 700; }
 .contacts a { color: var(--accent-ink); overflow-wrap: anywhere; }
 .done > :last-child { margin-top: 4px; }
+
+/* Компактное окно Telegram: карточка чуть меньше — иконка, внутренние отступы и вертикальные промежутки; шрифты и содержимое те же */
+:global([data-compact="true"]) .wrap { padding-top: 6px; padding-bottom: calc(8px + var(--safe-bottom)); }
+:global([data-compact="true"]) .done { padding: 10px 14px 10px; gap: 4px; }
+:global([data-compact="true"]) .icon { width: 36px; height: 36px; margin-bottom: 0; }
+:global([data-compact="true"]) .icon svg { width: 20px; height: 20px; }
+:global([data-compact="true"]) .facts { margin: 0; }
+:global([data-compact="true"]) .facts > div { padding: 4px 0; }
+:global([data-compact="true"]) .done > :last-child { margin-top: 2px; }
+:global([data-compact="true"]) .done h2 { line-height: 1.4; }
+:global([data-compact="true"]) .done > :last-child { min-height: 44px; }

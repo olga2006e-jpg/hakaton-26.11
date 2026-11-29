@@ -61,7 +61,7 @@ export default function StoriesPage() {
         }}
       />
       {!revealed && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 50, background: "var(--bg)" }}>
+        <div style={{ position: "absolute", inset: 0, zIndex: 50, background: "var(--bg)" }}>
           <BrandLoader />
         </div>
       )}

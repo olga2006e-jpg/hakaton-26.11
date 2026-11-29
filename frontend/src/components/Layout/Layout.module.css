@@ -1,13 +1,23 @@
+/*
+ * Каркас приложения. Высота = ВИДИМАЯ область мини-приложения (--viewport-h = стабильная высота Telegram, обновляется JS при смене размера окна),
+ * а не высота документа: в компактном режиме Telegram документ/окно браузера может быть выше видимой части, и нижний край страницы
+ * оказывался «за экраном». Прокручивается один контейнер — .main; безопасная зона снизу учитывается в отступах страниц.
+ */
 .app {
-  min-height: var(--viewport-h);
+  position: relative; /* оверлеи (шторка сеансов, предпросмотр, заставка) позиционируются по каркасу, а не по окну браузера */
+  height: var(--viewport-h);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .main {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* Экран без прокрутки страницы (выбор мест): высота = видимая область, содержимое делит её flex-ом */
-.appFixed { height: var(--viewport-h); min-height: 0; overflow: hidden; }
-.appFixed .main { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+/* Экран без прокрутки страницы (выбор мест, истории): содержимое делит видимую область flex-ом */
+.appFixed .main { display: flex; flex-direction: column; overflow-y: auto; }

@@ -37,6 +37,9 @@ export interface TgWebApp {
   colorScheme: "light" | "dark";
   ready(): void;
   expand(): void;
+  /** Видимая высота окна мини-приложения и её «стабильное» значение (не меняется во время перетаскивания окна) */
+  viewportHeight?: number;
+  viewportStableHeight?: number;
   isVersionAtLeast(version: string): boolean;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
@@ -133,12 +136,25 @@ export function isCompactLaunch(): boolean {
   return p.startsWith("book_") && !p.endsWith("_full");
 }
 
+/**
+ * Высота каркаса приложения = ВИДИМАЯ высота окна Telegram (стабильное значение). В компактном режиме высота документа/окна браузера
+ * может превышать видимую часть, поэтому верх каркаса ограничиваем этой высотой, а прокручиваем внутренний контейнер.
+ * Если Telegram не сообщил высоту (обычный браузер) — остаётся запасное значение из CSS (var(--tg-viewport-stable-height, 100dvh)).
+ */
+export function syncViewport(): void {
+  const tg = getWebApp();
+  const h = tg?.viewportStableHeight || tg?.viewportHeight;
+  if (h && h > 0) document.documentElement.style.setProperty("--viewport-h", `${Math.round(h)}px`);
+}
+
 /** Вызываем один раз при старте приложения */
 export function initTelegram(): void {
   const tg = getWebApp();
   applyTheme();
   watchSystemTheme();
   if (!tg) return;
+  syncViewport();
+  tg.onEvent("viewportChanged", syncViewport);
   tg.ready(); // сообщаем Telegram, что интерфейс готов (убирает лоадер)
   // Основной запуск раскрываем на всю высоту; вход по ссылке на покупку остаётся компактным (пользователь может раскрыть сам)
   if (!isCompactLaunch()) tg.expand();

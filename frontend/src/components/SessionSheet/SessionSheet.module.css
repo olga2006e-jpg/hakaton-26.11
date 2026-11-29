@@ -1,5 +1,5 @@
 .backdrop {
-  position: fixed;
+  position: absolute; /* относительно каркаса (.app), а не окна браузера: в компактном режиме Telegram окно выше видимой части */
   inset: 0;
   z-index: 50;
   display: flex;

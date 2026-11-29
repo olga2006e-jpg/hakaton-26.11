@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import type { Performance, Show } from "../../api/types";
@@ -17,6 +17,10 @@ import styles from "./StoryPlayer.module.css";
 
 const HOLD_MS = 220; // дольше — это удержание (пауза), а не касание
 const SWIPE_PX = 50;
+const COMMIT_RATIO = 0.28; // отпустили дальше этой доли ширины — переход завершается
+const COMMIT_VELOCITY = 0.45; // или быстрый бросок, px/мс
+const SLIDE_MS = 260;
+const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const TAP_SLOP_PX = 10;
 const STORE_KEY = "stories.active";
 
@@ -78,6 +82,9 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
   const [buying, setBuying] = useState(false);
   const [notice, setNotice] = useState("");
   const barRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // Соседний экран при n = 2 один и тот же: при свайпе назад он стоит слева, вперёд — справа
+  const [side, setSide] = useState<1 | -1>(1);
   const n = items.length;
 
   // Восстановить активную историю по ключу (после возврата с другого экрана)
@@ -91,6 +98,7 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
 
   const current = items[Math.min(index, Math.max(0, n - 1))];
   const nextItem = n > 1 ? items[(index + 1) % n] : null;
+  const prevItem = n > 2 ? items[(index - 1 + n) % n] : null;
 
   useEffect(() => {
     const onVis = () => setHidden(document.visibilityState === "hidden");
@@ -132,10 +140,24 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
   const next = useCallback(() => go(1), [go]);
 
   // ---------- Жесты ----------
-  const g = useRef({ x: 0, y: 0, t: 0, timer: 0 as number | undefined, moved: false, held: false, id: -1 });
+  // Свайп — интерактивный: соседние экраны едут за пальцем (CSS-переменная --dx на сцене, без перерисовки React), после отпускания
+  // переход завершается плавно, а при отмене экран возвращается на место. Касание, удержание и автопереход работают как раньше.
+  const g = useRef({ x: 0, y: 0, t: 0, timer: 0 as number | undefined, moved: false, held: false, id: -1, drag: false, dx: 0, lastX: 0, lastT: 0, v: 0 });
+  const animating = useRef(false);
+  const setDx = (px: number) => stageRef.current?.style.setProperty("--dx", `${px}px`);
+  const setAnimClass = (on: boolean) => stageRef.current?.classList.toggle(styles.animating, on);
+  // После смены экрана (index/nonce) — сбрасываем смещение ДО отрисовки: новые позиции слайдов уже учитывают переход, скачка нет
+  useLayoutEffect(() => {
+    setAnimClass(false);
+    setDx(0);
+    animating.current = false;
+    setSide(1);
+  }, [index, nonce]);
+
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as Element).closest("[data-ctl]")) return; // кнопки не должны листать истории
-    g.current = { x: e.clientX, y: e.clientY, t: Date.now(), timer: undefined, moved: false, held: false, id: e.pointerId };
+    if (animating.current) return;
+    g.current = { x: e.clientX, y: e.clientY, t: Date.now(), timer: undefined, moved: false, held: false, id: e.pointerId, drag: false, dx: 0, lastX: e.clientX, lastT: Date.now(), v: 0 };
     g.current.timer = window.setTimeout(() => {
       if (!g.current.moved) {
         g.current.held = true;
@@ -145,19 +167,72 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
   };
   const onPointerMove = (e: React.PointerEvent) => {
     if (e.pointerId !== g.current.id) return;
-    if (Math.hypot(e.clientX - g.current.x, e.clientY - g.current.y) > TAP_SLOP_PX) {
+    const dx = e.clientX - g.current.x;
+    const dy = e.clientY - g.current.y;
+    if (Math.hypot(dx, dy) > TAP_SLOP_PX) {
       g.current.moved = true;
       window.clearTimeout(g.current.timer);
       if (g.current.held) {
         g.current.held = false; // сначала подержали, потом повели в сторону: это свайп, а не пауза
         setHeld(false);
       }
+      // Намерение определяем один раз: горизонтальное движение — тянем экраны, вертикальное — игнорируем (прокрутки здесь нет)
+      if (!g.current.drag && n > 1 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        g.current.drag = true;
+        if (n === 2) setSide(dx < 0 ? 1 : -1);
+        try {
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        } catch {
+          /* синтетические события в тестах */
+        }
+      }
     }
+    if (g.current.drag) {
+      const now = Date.now();
+      const dt = Math.max(1, now - g.current.lastT);
+      g.current.v = (e.clientX - g.current.lastX) / dt;
+      g.current.lastX = e.clientX;
+      g.current.lastT = now;
+      g.current.dx = dx;
+      setDx(dx);
+    }
+  };
+  const finishDrag = (dir: 1 | -1 | 0) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const w = stage.getBoundingClientRect().width;
+    animating.current = true;
+    if (reducedMotion()) {
+      // без анимации: сразу итоговое состояние
+      if (dir === 0) {
+        setDx(0);
+        animating.current = false;
+      } else go(dir);
+      return;
+    }
+    setAnimClass(true);
+    setDx(dir === 0 ? 0 : dir === 1 ? -w : w);
+    window.setTimeout(() => {
+      if (dir === 0) {
+        setAnimClass(false);
+        animating.current = false;
+      } else go(dir); // layout-эффект выше сбросит смещение и класс до отрисовки
+    }, SLIDE_MS + 20);
   };
   const onPointerUp = (e: React.PointerEvent) => {
     if (e.pointerId !== g.current.id) return;
     g.current.id = -1;
     window.clearTimeout(g.current.timer);
+    if (g.current.drag) {
+      g.current.drag = false;
+      const w = (e.currentTarget as HTMLElement).getBoundingClientRect().width || 1;
+      const dx = g.current.dx;
+      const fast = Math.abs(g.current.v) > COMMIT_VELOCITY && Math.abs(dx) > 12;
+      const far = Math.abs(dx) > w * COMMIT_RATIO;
+      if ((far || fast) && Math.sign(dx || g.current.v) === Math.sign(g.current.v || dx)) finishDrag(dx < 0 ? 1 : -1);
+      else finishDrag(0); // жест отменён — экран возвращается на место
+      return;
+    }
     if (g.current.held) {
       setHeld(false);
       return;
@@ -177,6 +252,10 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
     window.clearTimeout(g.current.timer);
     g.current.id = -1;
     if (g.current.held) setHeld(false);
+    if (g.current.drag) {
+      g.current.drag = false;
+      finishDrag(0);
+    }
   };
 
   // ---------- Покупка: тот же внутренний путь, что и на странице спектакля ----------
@@ -216,8 +295,6 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
     }
   };
 
-  // Ключи стабильны при переходе «следующая → текущая»: уже подгруженный плеер не пересоздаётся
-  const mediaNodes = useMemo(() => [current, nextItem].filter(Boolean) as StoryItem[], [current, nextItem]);
   const readyOnce = useRef(false);
   const handleReady = useCallback(() => {
     if (readyOnce.current) return;
@@ -227,13 +304,90 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
 
   if (!current) return null;
   const show = current.show;
-  const hasTickets = show?.price_from != null;
   const paused = held || hidden || !!sheet;
-  const when = show?.next_date ? `${formatDayMonth(show.next_date)} · ${formatWeekday(show.next_date)}, ${formatTime(show.next_date)}` : "";
-  const metaLine = show ? [when, hasTickets ? `от ${formatPrice(show.price_from!)}` : ""].filter(Boolean).join(" · ") || `${show.age_rating}+` : "";
+
+  // Экран «истории» = медиа + затемнение + текст/кнопка/индикатор: едет целиком (в том числе текстовые экраны).
+  // Текущий экран стоит первым в разметке и один несёт data-testid; соседние — декоративные копии (aria-hidden, без кнопок).
+  const slideList: { it: StoryItem; offset: number }[] = [{ it: current, offset: 0 }];
+  if (n > 2) {
+    if (nextItem) slideList.push({ it: nextItem, offset: 1 });
+    if (prevItem) slideList.push({ it: prevItem, offset: -1 });
+  } else if (n === 2 && nextItem) slideList.push({ it: nextItem, offset: side });
+
+  const renderSlide = (it: StoryItem, offset: number) => {
+    const isCurrent = offset === 0;
+    const sShow = it.show;
+    const sHasTickets = sShow?.price_from != null;
+    const sWhen = sShow?.next_date ? `${formatDayMonth(sShow.next_date)} · ${formatWeekday(sShow.next_date)}, ${formatTime(sShow.next_date)}` : "";
+    const sMeta = sShow ? [sWhen, sHasTickets ? `от ${formatPrice(sShow.price_from!)}` : ""].filter(Boolean).join(" · ") || `${sShow.age_rating}+` : "";
+    const tid = (id: string) => (isCurrent ? { "data-testid": id } : {});
+    return (
+      <div
+        key={isCurrent ? `${it.key}-${nonce}` : `${it.key}-0`}
+        className={styles.slide}
+        style={{ transform: `translate3d(calc(${offset * 100}% + var(--dx, 0px)), 0, 0)` }}
+        aria-hidden={isCurrent ? undefined : true}
+        data-slide={isCurrent ? "current" : offset > 0 ? "next" : "prev"}
+      >
+        <StoryMedia
+          media={it.media}
+          title={it.title}
+          active={isCurrent}
+          paused={paused || !isCurrent}
+          durationMs={it.durationMs || config.storyImageMs}
+          onProgress={isCurrent ? setProgress : () => {}}
+          onEnded={isCurrent ? next : () => {}}
+          onReady={isCurrent ? handleReady : undefined}
+          onBuffering={isCurrent ? setBuffering : undefined}
+        />
+        <div className={styles.shade} aria-hidden="true" />
+        <div className={styles.info}>
+          {sShow && <Badges items={showBadges(sShow)} onMedia />}
+          {it.title && (
+            <FitTitle as="h1" className={styles.title} max={22}>
+              {it.title}
+            </FitTitle>
+          )}
+          {it.description && (
+            <p className={styles.meta} {...tid("story-desc")}>
+              {it.description}
+            </p>
+          )}
+          {sMeta && (
+            <p className={styles.meta} {...tid("story-meta")}>
+              {sMeta}
+            </p>
+          )}
+          {isCurrent && notice && (
+            <p className={styles.notice} role="alert" data-ctl>
+              {notice}
+            </p>
+          )}
+          {sShow && (
+            <div data-ctl={isCurrent ? "" : undefined}>
+              {isCurrent ? (
+                <Button block disabled={!sHasTickets} loading={buying} onClick={onBuy} data-testid="story-buy">
+                  {sHasTickets ? "Выбрать места" : "Скоро в продаже"}
+                </Button>
+              ) : (
+                <Button block disabled tabIndex={-1}>
+                  {sHasTickets ? "Выбрать места" : "Скоро в продаже"}
+                </Button>
+              )}
+            </div>
+          )}
+          {/* Тонкий индикатор прямо под кнопкой, с постоянным зазором; под ним остаётся свободное место (не прижат к краю экрана) */}
+          <div className={styles.progress} aria-hidden="true" {...tid("story-progress")}>
+            <div ref={isCurrent ? barRef : undefined} className={styles.bar} {...tid("story-bar")} />
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div
+      ref={stageRef}
       className={`${styles.stage} ${preview ? styles.preview : ""}`}
       data-testid="stories"
       data-show-id={show?.id ?? ""}
@@ -248,24 +402,7 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
     >
-      {mediaNodes.map((it, i) => {
-        const isCurrent = i === 0;
-        return (
-          <StoryMedia
-            key={isCurrent ? `${it.key}-${nonce}` : `${it.key}-0`}
-            media={it.media}
-            title={it.title}
-            active={isCurrent}
-            paused={paused || !isCurrent}
-            durationMs={it.durationMs || config.storyImageMs}
-            onProgress={isCurrent ? setProgress : () => {}}
-            onEnded={isCurrent ? next : () => {}}
-            onReady={isCurrent ? handleReady : undefined}
-            onBuffering={isCurrent ? setBuffering : undefined}
-          />
-        );
-      })}
-      <div className={styles.shade} aria-hidden="true" />
+      {slideList.map(({ it, offset }) => renderSlide(it, offset))}
 
       <div className={styles.top} data-ctl>
         {!preview && role === "admin" ? (
@@ -284,41 +421,6 @@ export default function StoryPlayer({ items, preview = false, onClose, onReady }
             Афиша
           </Button>
         )}
-      </div>
-
-      <div className={styles.info}>
-        {show && <Badges items={showBadges(show)} onMedia />}
-        {current.title && (
-          <FitTitle as="h1" className={styles.title} max={22}>
-            {current.title}
-          </FitTitle>
-        )}
-        {current.description && (
-          <p className={styles.meta} data-testid="story-desc">
-            {current.description}
-          </p>
-        )}
-        {metaLine && (
-          <p className={styles.meta} data-testid="story-meta">
-            {metaLine}
-          </p>
-        )}
-        {notice && (
-          <p className={styles.notice} role="alert" data-ctl>
-            {notice}
-          </p>
-        )}
-        {show && (
-          <div data-ctl>
-            <Button block disabled={!hasTickets} loading={buying} onClick={onBuy} data-testid="story-buy">
-              {hasTickets ? "Выбрать места" : "Скоро в продаже"}
-            </Button>
-          </div>
-        )}
-        {/* Тонкий индикатор прямо под кнопкой, с постоянным зазором; под ним остаётся свободное место (не прижат к краю экрана) */}
-        <div className={styles.progress} aria-hidden="true" data-testid="story-progress">
-          <div ref={barRef} className={styles.bar} data-testid="story-bar" />
-        </div>
       </div>
 
       {sheet && (

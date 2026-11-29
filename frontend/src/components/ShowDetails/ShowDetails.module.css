@@ -18,7 +18,7 @@
   align-self: stretch;
   line-height: var(--lh-display);
   word-spacing: var(--ws-display);
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   word-break: normal;
 }
 

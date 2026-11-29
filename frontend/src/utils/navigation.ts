@@ -39,13 +39,22 @@ export function previousLocation(): string | undefined {
 // ---------- Прокрутка по шагам истории ----------
 // Позицию фиксируем в момент действия пользователя (касание/клик/«Назад»), ДО смены экрана. Запись «при каждой прокрутке» или
 // «при уходе» не годится: новый экран короче, браузер уже сбросил прокрутку, и в память попадает 0.
+/** Прокручиваемый контейнер каркаса (Layout: <main data-scroller>); запасной вариант — окно */
+export const scroller = (): HTMLElement | null => document.querySelector<HTMLElement>("[data-scroller]");
+const scrollTopNow = () => scroller()?.scrollTop ?? window.scrollY;
+export function scrollToTop(y = 0): void {
+  const el = scroller();
+  if (el) el.scrollTop = y;
+  else window.scrollTo(0, y);
+}
+
 const scrolls = new Map<string, number>();
 const MAX_SCROLLS = 50;
 let currentKey = "";
 export function saveScrollNow(): void {
   if (!currentKey) return;
   if (scrolls.size >= MAX_SCROLLS && !scrolls.has(currentKey)) scrolls.delete(scrolls.keys().next().value as string);
-  scrolls.set(currentKey, window.scrollY);
+  scrolls.set(currentKey, scrollTopNow());
 }
 export function trackScroll(key: string): () => void {
   currentKey = key;
@@ -64,8 +73,8 @@ export function restoreScroll(key: string): void {
   const y = scrolls.get(key) ?? 0;
   let tries = 0;
   const step = () => {
-    window.scrollTo(0, y);
-    if (Math.abs(window.scrollY - y) > 2 && tries++ < 20) window.setTimeout(step, 50);
+    scrollToTop(y);
+    if (Math.abs(scrollTopNow() - y) > 2 && tries++ < 20) window.setTimeout(step, 50);
   };
   requestAnimationFrame(step);
 }

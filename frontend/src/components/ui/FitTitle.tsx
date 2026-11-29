@@ -12,16 +12,22 @@ interface Props {
   children: string;
 }
 
+/** Нижний предел автоподбора для заголовков с переносом по словам: читаемость важнее размера, но слово никогда не режется */
+const WRAP_FLOOR_PX = 6;
+
 /**
- * Заголовок Onder, который не режет слова посередине. Onder очень широкий (у «Н» ширина 1.88 em), поэтому длинное слово
- * вроде «Электрификация» не помещается в экран телефона при обычном размере. Мы измеряем самое длинное слово и при
- * необходимости уменьшаем шрифт ровно настолько, чтобы оно поместилось в одну строку, но не меньше читаемого `min` (11px).
- * Если и так не помещается — включаем перенос по слогам (hyphens: auto), а не «рубим» слово в случайном месте.
+ * Заголовок Onder: переносится только МЕЖДУ словами, слова не режутся и не переносятся по слогам (hyphens: none, overflow-wrap: normal).
+ * Onder очень широкий (у «Н» ширина 1.88 em), поэтому длинное слово вроде «Электрификация» не помещается в узкую колонку
+ * при обычном размере. Мы измеряем самое длинное слово и уменьшаем шрифт ровно настолько, чтобы оно поместилось целиком
+ * (один размер на весь заголовок), а затем проверяем результат по реальной вёрстке и при необходимости уменьшаем ещё.
+ * Заголовок показывается полностью, без обрезки. В режиме oneLine (шапка выбора мест) — вся строка в одну линию с многоточием.
  */
 export default function FitTitle({ as: Tag = "h1", className, max, min = 11, oneLine = false, children }: Props) {
   const ref = useRef<HTMLElement>(null);
-  const [size, setSize] = useState(max);
-  const [tight, setTight] = useState(false);
+  // min > max — «фиксированный размер» (так задан утверждённый заголовок выбора мест: 11 px); защита от выхода слова за край остаётся
+  const fixed = !oneLine && min > max ? min : null;
+  const [size, setSize] = useState(fixed ?? max);
+  const floor = oneLine ? min : WRAP_FLOOR_PX;
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -35,11 +41,10 @@ export default function FitTitle({ as: Tag = "h1", className, max, min = 11, one
       const cs = getComputedStyle(el);
       ctx.font = `${cs.fontWeight} ${max}px ${cs.fontFamily}`;
       const caps = cs.textTransform === "uppercase";
-      const widest = oneLine ? Math.max(ctx.measureText(caps ? children.toUpperCase() : children).width, 1) : Math.max(...children.toUpperCase().split(/\s+/).map((w) => ctx.measureText(w).width), 1);
+      const text = caps ? children.toUpperCase() : children;
+      const widest = oneLine ? Math.max(ctx.measureText(text).width, 1) : Math.max(...text.split(/\s+/).map((w) => ctx.measureText(w).width), 1);
       const natural = Math.floor(max * (avail / widest) * 0.97 * 10) / 10;
-      const next = Math.max(min, Math.min(max, natural));
-      // Слово не помещается даже на минимальном читаемом размере → разрешаем перенос по слогам (hyphens: auto, lang="ru")
-      setTight(oneLine ? false : natural < min);
+      const next = fixed ?? Math.max(floor, Math.min(max, natural));
       setSize((cur) => (Math.abs(cur - next) < 0.15 ? cur : next));
     };
     measure();
@@ -52,10 +57,38 @@ export default function FitTitle({ as: Tag = "h1", className, max, min = 11, one
       ro.disconnect();
       document.fonts?.removeEventListener?.("loadingdone", measure);
     };
-  }, [children, max, min, oneLine]);
+  }, [children, max, floor, oneLine, fixed]);
+
+  // Проверка по реальной вёрстке: если слово всё же шире колонки (метрики canvas чуть расходятся с вёрсткой) — уменьшаем ещё
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || oneLine) return;
+    // Ширину слов берём по реальным прямоугольникам текста (выступы «чернил» за край ячейки глифа не считаются)
+    const tn = [...el.childNodes].find((n) => n.nodeType === 3);
+    if (!tn) return;
+    const box = el.getBoundingClientRect();
+    const txt = tn.textContent ?? "";
+    let right = 0;
+    for (const m of txt.matchAll(/\S+/g)) {
+      const rg = document.createRange();
+      rg.setStart(tn, m.index ?? 0);
+      rg.setEnd(tn, (m.index ?? 0) + m[0].length);
+      for (const r of rg.getClientRects()) right = Math.max(right, r.right);
+    }
+    if (right > box.right + 1 && size > floor) setSize((s) => Math.max(floor, Math.floor(s * 0.96 * 10) / 10));
+  }, [size, floor, oneLine, children]);
 
   return (
-    <Tag ref={ref} className={className} data-fit={tight ? "hyphenate" : "natural"} style={{ fontSize: `${size}px`, ...(oneLine ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : null), ...(tight ? { hyphens: "auto", overflowWrap: "anywhere", paddingRight: "0.45em" } : null) }} lang="ru">
+    <Tag
+      ref={ref}
+      className={className}
+      style={{
+        fontSize: `${size}px`,
+        hyphens: "none",
+        ...(oneLine ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : { overflowWrap: "normal", wordBreak: "normal" }),
+      }}
+      lang="ru"
+    >
       {children}
     </Tag>
   );

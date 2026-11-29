@@ -46,6 +46,12 @@
   padding: 0;
 }
 
+html,
+body {
+  height: 100%;
+  overflow: hidden; /* прокручивается контейнер .main внутри каркаса (см. Layout.module.css) */
+}
+
 html {
   font-synthesis: none; /* не рисуем «искусственный» жирный/курсив там, где нет настоящего начертания */
   -webkit-text-size-adjust: 100%;

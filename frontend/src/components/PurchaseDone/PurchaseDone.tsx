@@ -67,7 +67,7 @@ export default function PurchaseDone({ order: initial, fallbackTitle, fallbackSt
   const delivery = deliveryText(order);
 
   return (
-    <div className="page">
+    <div className={`page ${styles.wrap}`}>
       <div className={styles.done} role="status" data-testid="purchase-done">
         <span className={styles.icon}>
           <Icon name="check" size={26} />

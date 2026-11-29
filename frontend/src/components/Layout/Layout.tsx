@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
-import { restoreScroll, trackScroll } from "../../utils/navigation";
+import { restoreScroll, scrollToTop, trackScroll } from "../../utils/navigation";
 import { backButton, mainButton } from "../../telegram/webapp";
 import BackButton from "../BackButton/BackButton";
 import { BackProvider, useBack } from "./BackContext";
@@ -44,14 +44,27 @@ function Shell() {
   const navType = useNavigationType();
   useEffect(() => {
     if (navType === "POP") restoreScroll(key);
-    else window.scrollTo(0, 0);
+    else scrollToTop(0);
     return trackScroll(key);
   }, [key, navType]);
 
+  // Невысокое окно (компактный режим Telegram): по реальной высоте области прокрутки, с гистерезисом; экраны подстраивают отступы по [data-compact]
+  const mainRef = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const read = () => setCompact((cur) => (cur ? el.clientHeight < 670 : el.clientHeight < 640));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className={`${styles.app} ${fixed ? styles.appFixed : ""}`}>
+    <div className={`${styles.app} ${fixed ? styles.appFixed : ""}`} data-compact={compact ? "true" : "false"}>
       <BackButton />
-      <main className={styles.main}>
+      <main className={styles.main} ref={mainRef} data-scroller>
         <Outlet /> {/* сюда react-router подставляет текущую страницу */}
       </main>
     </div>
